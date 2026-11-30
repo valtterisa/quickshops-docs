@@ -1,5 +1,16 @@
 import { expect, type Page } from "@playwright/test";
 
+export async function expectQuickshopsLogo(page: Page): Promise<void> {
+  await expect(page.getByText(/mintlify product guide/i)).toHaveCount(0);
+  const logo = page.locator('img[src*="/logo/"]:visible').first();
+  await expect(logo).toBeVisible({ timeout: 10_000 });
+  const src = (await logo.getAttribute("src")) ?? "";
+  expect(src.toLowerCase()).toMatch(/\/logo\/(light|dark)\.svg/);
+  expect(src.toLowerCase()).not.toContain("mintlify");
+  const alt = ((await logo.getAttribute("alt")) ?? "").toLowerCase();
+  expect(alt).not.toContain("mintlify");
+}
+
 export async function setColorScheme(
   page: Page,
   scheme: "light" | "dark",

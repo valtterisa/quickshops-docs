@@ -1,8 +1,10 @@
 import { expect, test } from "@playwright/test";
+import { expectQuickshopsLogo } from "./theme-helpers";
 
 test.describe("docs UX", () => {
   test("headless quickstart: package manager tabs and copy", async ({ page }) => {
     await page.goto("/sdk/headless-quickstart");
+    await expectQuickshopsLogo(page);
     await expect(page.getByRole("heading", { level: 1 })).toContainText(
       /headless quickstart/i,
     );

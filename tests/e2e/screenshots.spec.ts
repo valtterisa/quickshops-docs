@@ -1,6 +1,7 @@
 import { test } from "@playwright/test";
 import {
   expectDarkDocument,
+  expectQuickshopsLogo,
   gotoWithTheme,
 } from "./theme-helpers";
 
@@ -15,6 +16,7 @@ const pages = [
 for (const { path, name } of pages) {
   test(`screenshot ${name} desktop light`, async ({ page }) => {
     await gotoWithTheme(page, path, "light");
+    await expectQuickshopsLogo(page);
     await page.screenshot({
       path: `/opt/cursor/artifacts/docs-${name}-desktop-light.png`,
       fullPage: true,
@@ -23,6 +25,7 @@ for (const { path, name } of pages) {
 
   test(`screenshot ${name} desktop dark`, async ({ page }) => {
     await gotoWithTheme(page, path, "dark");
+    await expectQuickshopsLogo(page);
     await expectDarkDocument(page);
     await page.screenshot({
       path: `/opt/cursor/artifacts/docs-${name}-desktop-dark.png`,
@@ -37,6 +40,7 @@ for (const { path, name } of pages) {
     });
     const page = await context.newPage();
     await gotoWithTheme(page, path, "light");
+    await expectQuickshopsLogo(page);
     await page.screenshot({
       path: `/opt/cursor/artifacts/docs-${name}-mobile-light.png`,
       fullPage: true,
@@ -51,6 +55,7 @@ for (const { path, name } of pages) {
     });
     const page = await context.newPage();
     await gotoWithTheme(page, path, "dark");
+    await expectQuickshopsLogo(page);
     await expectDarkDocument(page);
     await page.screenshot({
       path: `/opt/cursor/artifacts/docs-${name}-mobile-dark.png`,

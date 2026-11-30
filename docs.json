@@ -8,7 +8,7 @@
     "light": "#7af8d9",
     "dark": "#272829"
   },
-  "favicon": "https://media.brand.dev/3cdf3ab9-7bc6-422a-ba50-2e06ffcef07b.jpg",
+  "favicon": "/logo/icon.svg",
   "icons": {
     "library": "lucide"
   },
