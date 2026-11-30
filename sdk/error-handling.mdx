@@ -4,7 +4,7 @@ sidebarTitle: "Error handling"
 description: "Catch configuration errors from createStore() and HTTP failures via QuickshopsError in @quickshops/sdk 2.0.0."
 ---
 
-Configuration problems surface when you call `createStore()` or checkout helpers. HTTP failures from storefront and merchant calls throw **`QuickshopsError`** from `@quickshops/sdk` (with `statusCode` and optional `code` in the response body).
+Configuration problems surface when you call `createStore()` or checkout helpers. HTTP failures from storefront calls throw **`QuickshopsError`** from `@quickshops/sdk` (with `statusCode` and optional `code` in the response body).
 
 ## Configuration errors
 
@@ -32,13 +32,11 @@ try {
 
 ## HTTP errors
 
-Use one error class for store and merchant:
-
 ```ts
-import { createMerchant, QuickshopsError } from "@quickshops/sdk";
+import { createStore, QuickshopsError } from "@quickshops/sdk";
 
 try {
-  await createMerchant().listOrders();
+  await createStore().buyNow({ productId: "prod_missing" });
 } catch (error) {
   if (error instanceof QuickshopsError) {
     console.error(error.statusCode, error.message);

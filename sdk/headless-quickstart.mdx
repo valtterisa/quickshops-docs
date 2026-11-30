@@ -63,7 +63,7 @@ npx @quickshops/cli init
 
 | Prefix | Where it runs | Use for |
 | --- | --- | --- |
-| **`qk_`** | Server only (`HEADLESS_API_KEY`) | SSR: `createStore()`, cart, `createMerchant` |
+| **`qk_`** | Server only (`HEADLESS_API_KEY`) | SSR: `createStore()`, cart |
 | **`pk_`** | Browser / static bundles (`NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`, Astro `PUBLIC_…`, Vite `VITE_PUBLIC_…`) | Public catalog + checkout via **`GET/POST /v1/public/*`** |
 
 Create keys in the dashboard under **Settings → API keys**. Publishable keys require **allowed origins** (CORS and Stripe redirect validation).

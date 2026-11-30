@@ -70,17 +70,16 @@ The package is **ESM only**. In CommonJS apps, use dynamic `import("@quickshops/
 
 ## Public API (2.0.0)
 
-Exactly **two** entry points. Deep imports (`@quickshops/sdk/storefront`, `/merchant`, `/models/*`, `/types`, …) are not supported.
+Exactly **two** entry points. Deep imports (`@quickshops/sdk/storefront`, `/models/*`, `/types`, and other legacy subpaths) are not supported.
 
 ### `@quickshops/sdk` (server)
 
 | Export | Purpose |
 | --- | --- |
 | `createStore` | Catalog, checkout, optional cart via `{ cookies }` |
-| `createMerchant` | Merchant catalog and order API |
 | `formatMoney` | Locale-aware money labels (`en-US` default) |
-| `QuickshopsError` | App errors with `code` and `statusCode` (store + merchant) |
-| Types | `StoreProduct`, `StoreSummary`, `StoreCatalog`, `CheckoutSessionView`, `CheckoutSessionStatus`, `CreateStoreOptions`, `CookieReader` / `CookieWriter`, merchant input types, … |
+| `QuickshopsError` | Storefront errors with `code` and `statusCode` |
+| Types | `StoreProduct`, `StoreSummary`, `StoreCatalog`, `CheckoutSessionView`, `CheckoutSessionStatus`, `CreateStoreOptions`, `CookieReader` / `CookieWriter`, … |
 
 **Rule:** server-only code in `@quickshops/sdk`; interactive UI from `@quickshops/sdk/react` in a client boundary.
 
@@ -157,19 +156,11 @@ const { url } = await store.checkoutCart();
   Never call `createStore()` in browser code. The secret API key must not ship to clients.
 </Warning>
 
-## `createMerchant()`
-
-Server-side catalog CRUD, orders, ship, and refund:
-
-```ts
-import { createMerchant } from "@quickshops/sdk";
-
-const merchant = createMerchant();
-```
-
 ## Errors
 
-Catch `QuickshopsError` from `@quickshops/sdk` for both storefront and merchant HTTP failures (`statusCode`, `code` in body). See [Error handling](/sdk/error-handling).
+Catch `QuickshopsError` from `@quickshops/sdk` for storefront HTTP failures (`statusCode`, `code` in body). See [Error handling](/sdk/error-handling).
+
+Admin flows (catalog CRUD, orders, refunds) belong in the [dashboard](https://dash.quickshops.app), not in the storefront SDK.
 
 ## AI install prompt
 

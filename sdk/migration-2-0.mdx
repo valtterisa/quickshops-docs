@@ -35,9 +35,8 @@ bun add @quickshops/sdk@2.0.0
 | Export | Purpose |
 | --- | --- |
 | `createStore` | Catalog + checkout; optional cart via `{ cookies }` |
-| `createMerchant` | Merchant admin API |
 | `formatMoney` | Money formatting |
-| `QuickshopsError` | Store **and** merchant errors (`code`, `statusCode`) |
+| `QuickshopsError` | Storefront errors (`code`, `statusCode`) |
 | Types | `StoreProduct`, `StoreSummary`, `CheckoutSessionView`, `CreateStoreOptions`, cookie types, … |
 
 ### `@quickshops/sdk/react`
@@ -53,7 +52,6 @@ Do not use these in 2.0.0:
 | Removed | Use instead |
 | --- | --- |
 | `@quickshops/sdk/storefront` | `@quickshops/sdk` |
-| `@quickshops/sdk/merchant` | `@quickshops/sdk` (`createMerchant`) |
 | `@quickshops/sdk/models/*` | Types and `QuickshopsError` from `@quickshops/sdk` |
 | `@quickshops/sdk/types` | Types from `@quickshops/sdk` |
 | `@quickshops/sdk/react/server` | Server code from `@quickshops/sdk` only |
@@ -65,14 +63,13 @@ Do not use these in 2.0.0:
 | Area | 2.0.0 behavior |
 | --- | --- |
 | **Catalog** | `loadCatalog()` returns **`StoreProduct[]`** — no extra normalization step |
-| **Storefront** | `createStore` from `@quickshops/sdk` |
-| **Merchant** | `createMerchant` from `@quickshops/sdk` |
+| **Storefront** | `createStore` from `@quickshops/sdk` (storefront-only — admin via dashboard) |
 | **Client UI** | `ProductCatalog` and layout components from `@quickshops/sdk/react` |
 | **Checkout** | `checkout="/api/buy"` on `ProductCatalog`, or `pk_` env for static; demo banner when neither |
 | **Cart** | `createStore({ cookies })` + `addToCart` / `checkoutCart`; cart cookie cleared on paid `getCheckoutSession` |
-| **Errors** | Single `QuickshopsError` for store and merchant |
+| **Errors** | `QuickshopsError` for storefront HTTP failures |
 | **Prices** | `formatMoney` defaults to `en-US`; set `locale` on `ProductCatalog` |
-| **Factories** | `useStore` → `createStore`; `useMerchant` → `createMerchant` |
+| **Factories** | `useStore` → `createStore` |
 | **Mock / demo** | No key → fixture catalog; `ProductCatalog` demo → `/thanks` |
 | **Static** | `pk_` + `ProductCatalog`; no build-time checkout URL embed |
 | **CLI** | `qs init` scaffolds storefront + `build:static` |
@@ -85,11 +82,6 @@ Do not use these in 2.0.0:
 
 - const store = useStore();
 + const store = createStore();
-```
-
-```diff
-- import { useMerchant } from "@quickshops/sdk/merchant";
-+ import { createMerchant } from "@quickshops/sdk";
 ```
 
 ```diff
@@ -114,6 +106,6 @@ Do not use these in 2.0.0:
 + import type { StoreProduct } from "@quickshops/sdk";
 ```
 
-Symbols **removed from the public package** (do not re-import): catalog normalizers, cart cookie helpers, publishable-store factories, client buy factories, legacy provider/grid/slot components, env snippet constants, and separate merchant error classes.
+Symbols **removed from the public package** (do not re-import): catalog normalizers, cart cookie helpers, publishable-store factories, client buy factories, legacy provider/grid/slot components, env snippet constants, and legacy admin SDK helpers (use the dashboard instead).
 
 Greenfield apps should follow the [headless quickstart](/sdk/headless-quickstart). Authoritative export list: [Installation — public API](/sdk/installation#public-api-200).
