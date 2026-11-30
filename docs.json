@@ -2,7 +2,7 @@
   "$schema": "https://mintlify.com/docs.json",
   "theme": "almond",
   "name": "Quickshops",
-  "description": "Documentation for Quickshops — the best platform to sell digital products.",
+  "description": "Documentation for Quickshops — sell digital products from a hosted store or a custom headless storefront.",
   "colors": {
     "primary": "#7af8d9",
     "light": "#7af8d9",
@@ -13,10 +13,21 @@
     "library": "lucide"
   },
   "styling": {
-    "eyebrows": "breadcrumbs"
+    "eyebrows": "breadcrumbs",
+    "codeblocks": "system"
   },
   "contextual": {
-    "options": ["copy", "view", "assistant"]
+    "options": ["copy", "view", "chatgpt", "claude", "assistant"]
+  },
+  "seo": {
+    "indexing": "navigable",
+    "metatags": {
+      "og:site_name": "Quickshops Docs",
+      "twitter:card": "summary_large_image"
+    }
+  },
+  "search": {
+    "prompt": "Search Quickshops docs…"
   },
   "navigation": {
     "global": {
@@ -27,38 +38,81 @@
           "href": "https://dash.quickshops.app"
         },
         {
+          "anchor": "npm",
+          "icon": "package",
+          "href": "https://www.npmjs.com/package/@quickshops/sdk"
+        },
+        {
           "anchor": "Support",
           "icon": "life-buoy",
           "href": "https://cal.com/valtterisa/15min"
         }
       ]
     },
-    "groups": [
+    "tabs": [
       {
-        "group": "Get Started",
-        "pages": [
-          "introduction",
-          "quickstart"
+        "tab": "Guides",
+        "groups": [
+          {
+            "group": "Get started",
+            "pages": ["introduction", "quickstart", "account-setup"]
+          },
+          {
+            "group": "Core concepts",
+            "pages": [
+              "store/overview",
+              "store/themes",
+              "store/customization",
+              "store/domains",
+              "products/digital-products",
+              "products/subscriptions",
+              "products/discounts",
+              "selling/checkout",
+              "selling/orders",
+              "selling/customers",
+              "selling/analytics"
+            ]
+          },
+          {
+            "group": "Integrations",
+            "pages": [
+              "integrations/overview",
+              "integrations/payments",
+              "integrations/telegram",
+              "integrations/webhooks"
+            ]
+          }
         ]
       },
       {
-        "group": "Core Concepts",
-        "pages": [
-          "store/overview",
-          "store/themes",
-          "store/customization",
-          "products/digital-products",
-          "products/subscriptions",
-          "selling/checkout"
-        ]
-      },
-      {
-        "group": "Integrations",
-        "pages": [
-          "integrations/overview",
-          "integrations/payments",
-          "integrations/telegram",
-          "integrations/webhooks"
+        "tab": "Developers",
+        "groups": [
+          {
+            "group": "Headless storefront",
+            "pages": [
+              "sdk/headless-quickstart",
+              "sdk/installation",
+              "sdk/framework-guides",
+              "sdk/react",
+              "sdk/error-handling",
+              "sdk/migration-2-0"
+            ]
+          },
+          {
+            "group": "API",
+            "pages": [
+              "api/overview",
+              "api/authentication",
+              "api/products",
+              "api/cart",
+              "api/checkout",
+              "api/subscriptions"
+            ]
+          },
+          {
+            "group": "AI & MCP",
+            "pages": ["mcp/overview", "mcp/connecting"]
+          }
         ]
       }
     ]
@@ -68,16 +122,22 @@
     "dark": "https://media.brand.dev/1f4fe822-a24e-4eca-83f2-1823c7b95c9d.svg"
   },
   "navbar": {
-    "links": [],
+    "links": [
+      {
+        "label": "SDK on npm",
+        "href": "https://www.npmjs.com/package/@quickshops/sdk"
+      }
+    ],
     "primary": {
       "type": "button",
-      "label": "Get Started",
-      "href": "https://quickshops.app"
+      "label": "Get started",
+      "href": "/sdk/headless-quickstart"
     }
   },
   "footer": {
     "socials": {
-      "x": "https://x.com/quickshops"
+      "x": "https://x.com/quickshops",
+      "github": "https://github.com/valtterisa/quickshops"
     }
   }
 }

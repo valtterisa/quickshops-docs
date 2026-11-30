@@ -1,0 +1,19 @@
+{
+  "name": "quickshops-docs",
+  "private": true,
+  "description": "Mintlify documentation for Quickshops",
+  "scripts": {
+    "dev": "mint dev --port 3333",
+    "broken-links": "mint broken-links",
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/valtterisa/quickshops-docs.git"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.1",
+    "mintlify": "^4.3.102"
+  }
+}

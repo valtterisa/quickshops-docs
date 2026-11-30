@@ -1,0 +1,291 @@
+---
+title: "Build a headless storefront in under 5 minutes"
+sidebarTitle: "Headless quickstart"
+description: "Install @quickshops/sdk, wire createStore on the server, and render ProductCatalog in Next.js, Astro, or React/Vite."
+---
+
+<Note>
+  These guides target **`@quickshops/sdk` 2.0.0+** ([SDK PR #112](https://github.com/valtterisa/quickshops/pull/112)). Pin that version once it is published to npm.
+</Note>
+
+Ship a working product grid and buy flow on your own domain. You will:
+
+1. Install the SDK and set server environment variables.
+2. Load your catalog with `createStore()` on the **server**.
+3. Render UI from **named** React exports (`ProductCatalog` or `StorefrontProvider` + `ProductGrid`).
+
+## Prerequisites
+
+- A Quickshops store with a **headless API key** (`qk_…`) from the dashboard.
+- Node.js 20+ and a framework app (Next.js, Astro, or Vite).
+
+## 1. Install the package
+
+<CodeGroup>
+
+```bash npm
+npm add @quickshops/sdk
+```
+
+```bash pnpm
+pnpm add @quickshops/sdk
+```
+
+```bash yarn
+yarn add @quickshops/sdk
+```
+
+```bash bun
+bun add @quickshops/sdk
+```
+
+</CodeGroup>
+
+For Next.js App Router, also install `server-only` so you do not accidentally import secrets in client bundles:
+
+<CodeGroup>
+
+```bash npm
+npm add server-only
+```
+
+```bash pnpm
+pnpm add server-only
+```
+
+```bash yarn
+yarn add server-only
+```
+
+```bash bun
+bun add server-only
+```
+
+</CodeGroup>
+
+## 2. Configure server environment variables
+
+Create a `.env.local` (Next.js) or `.env` (Astro/Vite). **Never** prefix the API key with `NEXT_PUBLIC_`.
+
+```bash .env.local
+HEADLESS_API_KEY=qk_...
+SITE_URL=http://localhost:3000
+HEADLESS_API_URL=https://api.quickshops.app
+```
+
+| Variable | Required | Purpose |
+| --- | --- | --- |
+| `HEADLESS_API_KEY` | Yes | Bearer token for the Headless API (`qk_` prefix) |
+| `SITE_URL` | Yes for checkout | Public origin of **your** storefront (redirect URLs) |
+| `HEADLESS_API_URL` | No | Defaults to `https://api.quickshops.app` |
+
+If either required variable is missing, `createStore()` throws an error that links back to [SDK installation](/sdk/installation).
+
+## 3. Add your storefront UI
+
+<Tabs>
+  <Tab title="Next.js (App Router)">
+    **Server page** — fetch catalog and normalize products with a **server-safe** import:
+
+    ```tsx app/page.tsx
+    import { createStore } from "@quickshops/sdk";
+    import { toStoreProducts } from "@quickshops/sdk";
+    import { StoreShop } from "./store-shop";
+    import { buyProduct } from "./actions";
+
+    const store = createStore();
+
+    export default async function Page() {
+      const { products: raw } = await store.loadCatalog();
+      const products = toStoreProducts(raw);
+
+      return (
+        <main>
+          <h1>My store</h1>
+          <StoreShop
+            products={products}
+            actions={{
+              buy: buyProduct,
+              buyFormAction: "/api/buy",
+            }}
+          />
+        </main>
+      );
+    }
+    ```
+
+    **Client boundary** — one island with provider + grid:
+
+    ```tsx app/store-shop.tsx
+    "use client";
+
+    import { ProductCatalog } from "@quickshops/sdk/react";
+    import type { StoreProduct, StorefrontActions } from "@quickshops/sdk";
+
+    export function StoreShop({
+      products,
+      actions,
+    }: {
+      products: StoreProduct[];
+      actions: StorefrontActions;
+    }) {
+      return (
+        <ProductCatalog products={products} locale="en-US" actions={actions} />
+      );
+    }
+    ```
+
+    **Server Action** (client-enhanced buy):
+
+    ```ts app/actions.ts
+    "use server";
+
+    import { createStore } from "@quickshops/sdk";
+    import { redirect } from "next/navigation";
+
+    const store = createStore();
+
+    export async function buyProduct(productId: string) {
+      const { url } = await store.buyNow({ productId });
+      redirect(url);
+    }
+    ```
+
+    **Progressive enhancement** (no JavaScript) — POST handler for `actions.buyFormAction`:
+
+    ```ts app/api/buy/route.ts
+    import { createStore } from "@quickshops/sdk";
+    import { NextResponse } from "next/server";
+
+    const store = createStore();
+
+    export async function POST(request: Request) {
+      const formData = await request.formData();
+      const productId = formData.get("productId");
+      if (typeof productId !== "string" || !productId) {
+        return NextResponse.json({ error: "productId required" }, { status: 400 });
+      }
+      const { url } = await store.buyNow({ productId });
+      return NextResponse.redirect(url);
+    }
+    ```
+  </Tab>
+
+  <Tab title="Astro">
+    Use **one** React island. Splitting `StorefrontProvider` and `ProductGrid` across islands breaks React context and shows an empty grid.
+
+    ```astro src/pages/index.astro
+    ---
+    import { createStore } from "@quickshops/sdk";
+    import { toStoreProducts } from "@quickshops/sdk";
+    import { ProductCatalog } from "@quickshops/sdk/react";
+    import "../styles/global.css";
+
+    const store = createStore({ env: import.meta.env });
+    const { products: raw } = await store.loadCatalog();
+    const products = toStoreProducts(raw);
+  ---
+
+  <html lang="en">
+    <body>
+      <h1>My store</h1>
+      <ProductCatalog
+        client:load
+        products={products}
+        locale="en-US"
+        actions={{ buyFormAction: "/buy" }}
+      />
+    </body>
+  </html>
+    ```
+
+    Add a server route at `/buy` that reads `productId` from the form body and redirects to Stripe via `store.buyNow()`.
+  </Tab>
+
+  <Tab title="React / Vite">
+    Keep `HEADLESS_API_KEY` on a small backend (or serverless function). The browser should only call **your** API.
+
+    ```tsx src/StorePage.tsx
+    import { useEffect, useState } from "react";
+    import { ProductCatalog } from "@quickshops/sdk/react";
+    import type { StoreProduct } from "@quickshops/sdk";
+
+    export function StorePage() {
+      const [products, setProducts] = useState<StoreProduct[]>([]);
+
+      useEffect(() => {
+        fetch("/api/catalog")
+          .then((r) => r.json())
+          .then((data) => setProducts(data.products));
+      }, []);
+
+      return (
+        <ProductCatalog
+          products={products}
+          locale="en-US"
+          actions={{ buyFormAction: "/api/buy" }}
+        />
+      );
+    }
+    ```
+
+    Your `/api/catalog` route should call `createStore().loadCatalog()` and return `toStoreProducts(raw)` from `@quickshops/sdk`.
+  </Tab>
+</Tabs>
+
+## 4. Run locally
+
+```bash
+npm run dev
+```
+
+Open your storefront URL. You should see product cards with prices formatted as **`$19.00`** when `locale="en-US"` (even if your OS locale differs).
+
+## AI-assisted install
+
+Copy a prompt into Cursor, Claude, or ChatGPT to wire the SDK into an existing app:
+
+<Tabs>
+  <Tab title="Next.js">
+    <Prompt description="Integrate Quickshops into a Next.js App Router app." actions={["copy", "cursor", "chatgpt", "claude"]}>
+    Integrate @quickshops/sdk 2.0.0 into this Next.js App Router project.
+
+    Requirements:
+    - Server-only env: HEADLESS_API_KEY (qk_…), SITE_URL, optional HEADLESS_API_URL
+    - Server page: import createStore from "@quickshops/sdk" and toStoreProducts from "@quickshops/sdk"
+    - Client component: ProductCatalog from "@quickshops/sdk/react" with locale="en-US"
+    - Named exports only (StorefrontProvider, ProductGrid, ProductCatalog)
+    - Server Action buy that calls store.buyNow and redirects
+    - Optional POST /api/buy with buyFormAction for no-JS checkout
+    - Follow https://docs.quickshops.app/sdk/headless-quickstart
+    </Prompt>
+  </Tab>
+  <Tab title="Astro">
+    <Prompt description="Integrate Quickshops into an Astro site." actions={["copy", "cursor", "chatgpt", "claude"]}>
+    Integrate @quickshops/sdk 2.0.0 into this Astro project.
+
+    Requirements:
+    - Frontmatter: createStore with import.meta.env; toStoreProducts from "@quickshops/sdk"
+    - Single island: ProductCatalog client:load with locale="en-US" — never split Provider and Grid into separate islands
+    - Server route for buyFormAction POST with productId
+    - Follow https://docs.quickshops.app/sdk/headless-quickstart
+    </Prompt>
+  </Tab>
+</Tabs>
+
+## What's next
+
+<CardGroup cols={2}>
+  <Card title="React components" icon="layout-grid" href="/sdk/react">
+    StorefrontProvider, ProductGrid, locale, and buyFormAction.
+  </Card>
+  <Card title="Framework guides" icon="layers" href="/sdk/framework-guides">
+    SSR, SSG, and island patterns in depth.
+  </Card>
+  <Card title="SDK installation" icon="package" href="/sdk/installation">
+    Entry points, OpenAPI client, and method reference.
+  </Card>
+  <Card title="1.x → 2.0" icon="arrow-right-left" href="/sdk/migration-2-0">
+    Breaking changes in 2.0.0.
+  </Card>
+</CardGroup>

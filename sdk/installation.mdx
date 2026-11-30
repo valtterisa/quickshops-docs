@@ -1,73 +1,225 @@
 ---
-title: "Install and configure the Quickshops JavaScript SDK"
-sidebarTitle: "SDK"
-description: "Install @quickshops/sdk, create a server-only client, and explore the complete method reference for building headless storefronts."
+title: "Install and configure @quickshops/sdk"
+sidebarTitle: "Installation"
+description: "Install @quickshops/sdk 2.0.0, configure HEADLESS_API_KEY and SITE_URL, and use the server and React entry points."
 ---
 
-The Quickshops JavaScript SDK gives you a typed, server-side client for every API operation your storefront needs — from fetching products to managing carts and initiating checkout. Install it once, wire up your API key, and call any method from your server-side code.
+The Quickshops JavaScript SDK gives you a typed server client for the Headless API plus optional React UI. Install it once, keep secrets on the server, and call `createStore()` from loaders, Server Components, or route handlers.
+
+<Note>
+  **`@quickshops/sdk` 2.0.0** ships with [SDK PR #112](https://github.com/valtterisa/quickshops/pull/112). Pin `2.0.0` in production once published.
+</Note>
 
 ## Install the package
 
-```bash
-npm install @quickshops/sdk
+<CodeGroup>
+
+```bash npm
+npm add @quickshops/sdk
 ```
 
-## Create a server-only client
+```bash pnpm
+pnpm add @quickshops/sdk
+```
 
-The recommended pattern is to instantiate the SDK once in a dedicated file and re-export the client. Every framework has a different name for this file, but `lib/quickshops.ts` works well across the board.
+```bash yarn
+yarn add @quickshops/sdk
+```
+
+```bash bun
+bun add @quickshops/sdk
+```
+
+</CodeGroup>
+
+The package is **ESM only**. In CommonJS apps, use dynamic `import("@quickshops/sdk")`.
+
+## Public API (2.0.0)
+
+The package publishes **exactly two** entry points. Deep imports such as `@quickshops/sdk/storefront`, `@quickshops/sdk/merchant`, `@quickshops/sdk/models/*`, and `@quickshops/sdk/types` are **not** supported in 2.0.0.
+
+| Import | Runtime | Role |
+| --- | --- | --- |
+| `@quickshops/sdk` | **Server** | Headless storefront helpers, OpenAPI `Quickshops` client, merchant client, cart/checkout utils, shared types |
+| `@quickshops/sdk/react` | **Client** | Storefront UI components and React hooks |
+
+**Rule of thumb:** everything that touches secrets or Headless API data runs through `@quickshops/sdk` on the server; interactive UI comes from `@quickshops/sdk/react` in a client boundary or Astro island.
+
+### `@quickshops/sdk` (server)
+
+| Symbol | Kind | Description |
+| --- | --- | --- |
+| `Quickshops` | class | OpenAPI HTTP client (`products`, `cart`, `checkout`, …) |
+| `QuickshopsError` | class | Base Headless API error |
+| `createStore` | function | Storefront server helper (`loadCatalog`, `buyNow`, cart cookies, …) |
+| `QuickshopsStore` | type | Return type of `createStore` |
+| `UseStoreOptions` | type | `createStore` config |
+| `createMerchant` | function | Merchant catalog and order API |
+| `QuickshopsMerchantError` | class | Merchant HTTP errors |
+| `QuickshopsMerchant` | type | Merchant client type |
+| `MerchantClientOptions` | type | Merchant client config |
+| `CreateProductInput` / `UpdateProductInput` | type | Merchant product payloads |
+| `RefundResult` | type | Refund response |
+| `toStoreProducts` | function | Normalize API catalog → UI products |
+| `toStoreProduct` | function | Normalize one product |
+| `productIdOf` | function | Resolve `id` / `_id` |
+| `formatMoney` | function | Locale-stable currency formatting (`en-US` default) |
+| `DEFAULT_STOREFRONT_LOCALE` | const | `"en-US"` |
+| `StoreProduct` | type | UI product shape |
+| `StoreSummary` | type | Store metadata shape |
+| `StorefrontActions` | type | `buy` / `addToCart` / `buyFormAction` callbacks |
+| `CheckoutSessionView` | type | Checkout success UI data |
+| `FormatMoneyOptions` | type | `{ locale?: string }` |
+| `requireSiteUrl` | function | Validate `SITE_URL` |
+| `defaultCheckoutRedirects` | function | Build Stripe return URLs |
+| `readCartId` / `writeCartId` / `clearCartId` | function | Cart cookie helpers |
+| `parseCartIdFromCookieHeader` | function | Parse cart id from `Cookie` header |
+| `cartCookieSetOptions` | function | Default cookie options |
+| `DEFAULT_API_HOST` | const | API origin |
+| `CART_COOKIE_NAME` | const | Cart cookie name |
+| `CHECKOUT_SESSION_PLACEHOLDER` | const | Stripe session placeholder |
+| `HEADLESS_ENV_TEMPLATE` | const | `.env` snippet |
+| Storefront catalog / checkout / cookie types | type | Supporting server types |
+
+<Note>
+  **Not exported** from the public API: `HTTPClient`, Speakeasy `files` / `lib/config`, per-operation error classes, and any `@quickshops/sdk/models/*` subpath. Import `QuickshopsError` (and `QuickshopsMerchantError` for merchant calls) from `@quickshops/sdk` only.
+</Note>
+
+### `@quickshops/sdk/react` (client)
+
+See the full component and hook table on [React UI](/sdk/react#public-api-react).
+
+## Environment variables
+
+```bash
+# Server only — never use NEXT_PUBLIC_ for the API key
+HEADLESS_API_KEY=qk_...
+HEADLESS_API_URL=https://api.quickshops.app
+SITE_URL=https://your-custom-storefront.example
+```
+
+| Variable | Required | Description |
+| --- | --- | --- |
+| `HEADLESS_API_KEY` | Yes | API key with `qk_` prefix |
+| `SITE_URL` | Yes for checkout | Public URL of your storefront (Stripe redirect URLs) |
+| `HEADLESS_API_URL` | No | API host; defaults to `https://api.quickshops.app` |
+
+Missing configuration throws actionable errors that link back to this page.
+
+```ts
+import { HEADLESS_ENV_TEMPLATE } from "@quickshops/sdk";
+
+console.log(HEADLESS_ENV_TEMPLATE);
+```
+
+## Server: `createStore()` and helpers
+
+```ts
+import {
+  createStore,
+  toStoreProducts,
+  formatMoney,
+  type StoreProduct,
+  type StorefrontActions,
+} from "@quickshops/sdk";
+
+const store = createStore();
+const { products: raw } = await store.loadCatalog();
+const products = toStoreProducts(raw);
+
+formatMoney(products[0]!.priceInCents, products[0]!.currency); // default en-US
+```
+
+| `createStore()` helper | Description |
+| --- | --- |
+| `loadCatalog()` | Store metadata + product list |
+| `buyNow({ productId, quantity?, … })` | Checkout session `{ url, sessionId }` |
+| `checkoutCart({ cartId, … })` | Checkout an existing cart |
+| `addToCart(cookies, { productId, quantity? })` | Cookie-backed cart lines |
+| `getCheckoutSession(sessionId)` | Poll session after redirect |
+| `redirects({ successPath?, cancelPath? })` | Build success/cancel URLs from `SITE_URL` |
+
+<Warning>
+  Never call `createStore()` in browser code. The API key must not ship to clients.
+</Warning>
+
+## Server: merchant API
+
+Admin and automation flows (create products, list orders, refunds) use the merchant client on the server:
+
+```ts
+import { createMerchant } from "@quickshops/sdk";
+
+const merchant = createMerchant({ token: process.env.MERCHANT_TOKEN! });
+```
+
+Prefer `createMerchant` over removed `@quickshops/sdk/merchant` imports.
+
+## Server: OpenAPI client
 
 ```ts lib/quickshops.ts
-import Quickshops from "@quickshops/sdk";
+import "server-only";
+import { Quickshops } from "@quickshops/sdk";
 
 export const qs = new Quickshops({
-  apiKey: process.env.HEADLESS_API_KEY!,
+  serverURL: "https://api.quickshops.app",
+  bearerAuth: process.env.HEADLESS_API_KEY!,
 });
 ```
 
-Your API key must start with `qk_`. Passing any other string causes the constructor to throw a `QuickshopsError` with code `INVALID_API_KEY` before any network request is made.
+```ts
+const { data: products } = await qs.products.productsGetAll();
+```
 
-<Warning>
-  Never import or use this file in browser or client-side code. The `apiKey` is
-  a server secret. Bundling it into client JavaScript exposes it to anyone who
-  inspects your page source or network traffic.
-</Warning>
+### Method reference
 
-## Method reference
+| Method | REST route |
+| --- | --- |
+| `qs.store.storeGet()` | `GET /v1/products/store` |
+| `qs.products.productsGetAll()` | `GET /v1/products` |
+| `qs.products.productsGetById({ productId })` | `GET /v1/products/:id` |
+| `qs.cart.cartCreate()` | `POST /v1/cart` |
+| `qs.cart.cartAddLine(…)` | `POST /v1/cart/:id/lines` |
+| `qs.checkout.checkoutCreateSession(body)` | `POST /v1/checkout/session` |
+| `qs.checkout.checkoutGetSession({ sessionId })` | `GET /v1/checkout/session/:id` |
+| `qs.health.healthCheck()` | `GET /v1/health` |
 
-All SDK methods are `async` and return typed objects. They map directly to REST endpoints under `/v1`.
+## Client: React components
 
-| Method | Parameters | Returns | API endpoint |
-|---|---|---|---|
-| `qs.store.get()` | — | `StoreDto` | `GET /v1/products/store` |
-| `qs.products.getAll()` | — | `{ data: ProductDto[], nextCursor: null }` | `GET /v1/products` |
-| `qs.products.getById(id)` | `productId: string` | `ProductDto` | `GET /v1/products/:productId` |
-| `qs.cart.create()` | — | `CartDto` | `POST /v1/cart` |
-| `qs.cart.get(cartId)` | `cartId: string` | `CartDto` | `GET /v1/cart/:cartId` |
-| `qs.cart.addLine(cartId, productId, quantity)` | `cartId: string`, `productId: string`, `quantity: number` | `CartDto` | `POST /v1/cart/:cartId/lines` |
-| `qs.cart.updateLine(cartId, productId, quantity)` | `cartId: string`, `productId: string`, `quantity: number` | `CartDto` | `PATCH /v1/cart/:cartId/lines/:productId` |
-| `qs.cart.removeLine(cartId, productId)` | `cartId: string`, `productId: string` | `CartDto` | `DELETE /v1/cart/:cartId/lines/:productId` |
-| `qs.cart.clear(cartId)` | `cartId: string` | `CartDto` | `DELETE /v1/cart/:cartId` |
-| `qs.checkout.createSession(cartId)` | `cartId: string` | `{ url: string }` | `POST /v1/checkout/session` |
-| `qs.subscription.createPortalSession(memberSessionId)` | `memberSessionId: string` | `{ url: string }` | `POST /v1/subscription/portal` |
+Import only UI from `@quickshops/sdk/react`. Pass `StoreProduct[]` and `StorefrontActions` from server code typed via `@quickshops/sdk`.
 
-### Response types
+See [React UI](/sdk/react).
 
-`CartDto` includes the cart's `id`, `storeId`, an array of `lines` (`productId` + `quantity`), and `totals` (`subtotal`, `total`, `currency`).
+## AI install prompt
 
-`ProductDto` includes `_id`, `name`, `description`, `priceInCents`, `currency`, `type` (`"digital"` or `"subscription"`), `billingInterval`, `imageUrl`, `isActive`, `category`, and `details`.
+<Prompt
+  description="Add @quickshops/sdk 2.0.0 with the two-entry-point API."
+  actions={["copy", "cursor", "chatgpt", "claude"]}
+>
+Integrate @quickshops/sdk 2.0.0 for a headless Quickshops storefront.
 
-`StoreDto` includes `_id`, `slug`, `name`, `description`, `logoUrl`, `isPublished`, and `paymentsConfigured`.
+1. Dependencies: @quickshops/sdk (and server-only for Next.js).
+2. Server env: HEADLESS_API_KEY, SITE_URL — never NEXT_PUBLIC_ for the key.
+3. Server: import createStore, toStoreProducts from "@quickshops/sdk".
+4. Client: ProductCatalog or StorefrontProvider + ProductGrid from "@quickshops/sdk/react" with locale="en-US".
+5. Optional actions.buyFormAction POST route for no-JS checkout.
+
+Follow https://docs.quickshops.app/sdk/headless-quickstart
+</Prompt>
 
 ## Next steps
 
 <CardGroup cols={2}>
+  <Card title="Headless quickstart" icon="rocket" href="/sdk/headless-quickstart">
+    Working grid in under five minutes.
+  </Card>
+  <Card title="React UI" icon="layout-grid" href="/sdk/react">
+    ProductCatalog, locale, and buyFormAction.
+  </Card>
   <Card title="Framework guides" icon="layers" href="/sdk/framework-guides">
-    Setup examples for Next.js, Remix, and other frameworks.
+    Next.js, Astro, and Vite patterns.
   </Card>
-  <Card title="Error handling" icon="alert-triangle" href="/sdk/error-handling">
-    Handle API errors and retries in your app.
-  </Card>
-  <Card title="API reference" icon="book" href="/api/overview">
-    Full REST API documentation.
+  <Card title="1.x → 2.0" icon="arrow-right-left" href="/sdk/migration-2-0">
+    Breaking changes.
   </Card>
 </CardGroup>

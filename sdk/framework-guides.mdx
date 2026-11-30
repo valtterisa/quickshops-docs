@@ -1,109 +1,216 @@
 ---
-title: "Use the Quickshops SDK in your JavaScript framework"
-sidebarTitle: "Framework Guides"
-description: "Step-by-step examples for integrating the Quickshops SDK with Next.js, Astro, Remix, and TanStack Start in server-side contexts."
+title: "Framework integration guides"
+sidebarTitle: "Framework guides"
+description: "Integrate @quickshops/sdk with Next.js App Router, Astro islands, and React/Vite using server-safe imports and ProductCatalog."
 ---
 
-The Quickshops SDK works in any JavaScript framework that gives you a server-side execution context — loaders, server components, server actions, or API routes. The pattern is the same everywhere: instantiate the client once with your API key, then call methods in your server boundary and pass the results to your UI.
+Each framework gives you a server boundary (Server Components, `.astro` frontmatter, loaders, or API routes) and a client surface for React UI. The pattern is the same everywhere: **`createStore()` on the server**, **`toStoreProducts` from a server entry**, **`ProductCatalog` or `StorefrontProvider` on the client**.
 
 <Note>
-  Always call the SDK inside a server-side context: a Server Component, loader,
-  server action, or API route handler. The SDK must never run in the browser.
+  Examples assume **`@quickshops/sdk` 2.0.0+**. Reference implementations live in the SDK repo: `packages/sdk-example-next` and `packages/sdk-example-astro`.
 </Note>
 
 <Tabs>
   <Tab title="Next.js (App Router)">
-    Next.js App Router gives you three natural places to call the SDK: Server Components for read operations, Server Actions for mutations, and Route Handlers for custom API endpoints.
+    ### Overview
 
-    **1. Create the shared client**
+    | Layer | Imports |
+    | --- | --- |
+    | Server Component / Action | `createStore` from `@quickshops/sdk`, `toStoreProducts` from `@quickshops/sdk` |
+    | Client Component | `ProductCatalog` or named primitives from `@quickshops/sdk/react` |
 
-    ```ts lib/quickshops.ts
-    import Quickshops from "@quickshops/sdk";
+    Add `server-only` to any module that reads `process.env.HEADLESS_API_KEY`.
 
-    export const qs = new Quickshops({
-      apiKey: process.env.HEADLESS_API_KEY!,
-    });
-    ```
-
-    **2. Fetch data in a Server Component**
+    ### SSR page
 
     ```tsx app/page.tsx
-    import { qs } from "@/lib/quickshops";
+    import { createStore } from "@quickshops/sdk";
+    import { toStoreProducts } from "@quickshops/sdk";
+    import { StoreShop } from "@/components/store-shop";
+    import { buyProductAction } from "@/app/actions";
+
+    const store = createStore();
 
     export default async function Page() {
-      const [store, products] = await Promise.all([
-        qs.store.get(),
-        qs.products.getAll(),
-      ]);
-
+      const { products: raw } = await store.loadCatalog();
       return (
-        <main>
-          <h1>{store.name}</h1>
-          <ul>
-            {products.data.map((p) => (
-              <li key={p._id}>{p.name}</li>
-            ))}
-          </ul>
-        </main>
+        <StoreShop
+          products={toStoreProducts(raw)}
+          actions={{
+            buy: buyProductAction,
+            buyFormAction: "/api/buy",
+          }}
+        />
       );
     }
     ```
 
-    **3. Mutate cart state in a Server Action**
+    ```tsx components/store-shop.tsx
+    "use client";
 
-    ```ts app/actions.ts
-    "use server";
+    import { ProductCatalog } from "@quickshops/sdk/react";
+    import type { StoreProduct, StorefrontActions } from "@quickshops/sdk";
 
-    import { qs } from "@/lib/quickshops";
-
-    export async function addToCartAction(
-      cartId: string,
-      productId: string,
-      quantity: number,
-    ) {
-      return qs.cart.addLine(cartId, productId, quantity);
+    export function StoreShop({
+      products,
+      actions,
+    }: {
+      products: StoreProduct[];
+      actions: StorefrontActions;
+    }) {
+      return (
+        <ProductCatalog products={products} locale="en-US" actions={actions} />
+      );
     }
     ```
+
+  ### Static export (`force-static`)
+
+    ```tsx app/static/page.tsx
+    import { toStoreProducts } from "@quickshops/sdk";
+    import { StoreShop } from "@/components/store-shop";
+    import { FIXTURE_PRODUCTS } from "@/lib/fixtures";
+
+    export const dynamic = "force-static";
+
+    export default function StaticPage() {
+      const products = toStoreProducts(FIXTURE_PRODUCTS);
+      return (
+        <StoreShop products={products} actions={{ buyFormAction: "/api/buy" }} />
+      );
+    }
+    ```
+
+    For live catalogs at build time, call `createStore().loadCatalog()` inside `generateStaticParams` / `generateMetadata` patterns your bundler supports, or use ISR.
+
+    ### Server Actions and form POST
+
+    See [React UI — buyFormAction](/sdk/react#buy-without-javascript) for `/api/buy` and Server Action examples.
+
+    <Warning>
+      Do not import `@quickshops/sdk/react` in Server Components for data helpers — use `@quickshops/sdk`. Render UI via named exports in a client file.
+    </Warning>
   </Tab>
 
   <Tab title="Astro">
-    In Astro, call the SDK inside frontmatter in `.astro` files or inside server-rendered API endpoints. The frontmatter block runs on the server at request time (or build time for static pages).
+    ### Overview
 
-    ```ts src/pages/index.astro
-    import Quickshops from "@quickshops/sdk";
+    Astro frontmatter is a **server** context. UI must be a client island.
 
-    const qs = new Quickshops({ apiKey: import.meta.env.HEADLESS_API_KEY });
-    const products = await qs.products.getAll();
+    ### One `ProductCatalog` island
+
+    ```astro src/pages/index.astro
+    ---
+    import { createStore } from "@quickshops/sdk";
+    import { toStoreProducts } from "@quickshops/sdk";
+    import { ProductCatalog } from "@quickshops/sdk/react";
+    import "../styles/global.css";
+
+    const store = createStore({ env: import.meta.env });
+    const { products: raw } = await store.loadCatalog();
+    const products = toStoreProducts(raw);
+    ---
+
+    <html lang="en">
+      <body>
+        <h1>Shop</h1>
+        <ProductCatalog
+          client:load
+          products={products}
+          locale="en-US"
+          actions={{ buyFormAction: "/buy" }}
+        />
+      </body>
+    </html>
     ```
 
-    Use `import.meta.env` instead of `process.env` to access Astro environment variables.
+    ### Server-only prices in `.astro`
+
+    Format money in frontmatter without importing client components:
+
+    ```astro
+    ---
+    import { formatMoney } from "@quickshops/sdk";
+
+    const label = formatMoney(1900, "usd", { locale: "en-US" });
+    ---
+    <p>{label}</p>
+    ```
+
+    ### SSR vs static
+
+    - **SSR:** default `astro build` with `output: "server"`.
+    - **Static:** use a separate config (for example `astro.config.static.mjs`) and build-time `loadCatalog()` when credentials are available in CI.
+
+    <Warning>
+      Never put `StorefrontProvider` and `ProductGrid` in **separate** islands — context does not cross islands and the grid renders empty.
+    </Warning>
   </Tab>
 
-  <Tab title="Remix">
-    In Remix, call the SDK inside `loader` and `action` functions. These always run on the server and are the right boundary for SDK usage.
+  <Tab title="React / Vite">
+    Vite SPAs cannot safely hold `HEADLESS_API_KEY`. Proxy through your backend:
 
-    ```ts app/routes/_index.tsx
-    import Quickshops from "@quickshops/sdk";
+    ```ts server/catalog.ts
+    import { createStore } from "@quickshops/sdk";
+    import { toStoreProducts } from "@quickshops/sdk";
 
-    const qs = new Quickshops({ apiKey: process.env.HEADLESS_API_KEY! });
+    const store = createStore();
 
-    export async function loader() {
-      const products = await qs.products.getAll();
-      return Response.json(products);
+    export async function GET() {
+      const { products: raw } = await store.loadCatalog();
+      return Response.json({ products: toStoreProducts(raw) });
     }
     ```
 
-    Instantiate the client at module scope so it is reused across requests in the same server process.
+    ```tsx src/App.tsx
+    import { ProductCatalog } from "@quickshops/sdk/react";
+    import { useEffect, useState } from "react";
+
+    export default function App() {
+      const [products, setProducts] = useState([]);
+      useEffect(() => {
+        fetch("/api/catalog").then((r) => r.json()).then(setProducts);
+      }, []);
+      return (
+        <ProductCatalog
+          products={products}
+          locale="en-US"
+          actions={{ buyFormAction: "/api/buy" }}
+        />
+      );
+    }
+    ```
   </Tab>
 
-  <Tab title="TanStack Start">
-    In TanStack Start, call the SDK inside server functions or server-side loaders. These contexts run exclusively on the server and have access to your environment variables.
+  <Tab title="Remix / TanStack">
+    Call `createStore()` inside `loader` / server functions and pass serialized `StoreProduct[]` into a client route module that renders `ProductCatalog`.
 
-    ```ts app/routes/index.tsx
-    import Quickshops from "@quickshops/sdk";
+    ```ts
+    import { createStore } from "@quickshops/sdk";
+    import { toStoreProducts } from "@quickshops/sdk";
 
-    const qs = new Quickshops({ apiKey: process.env.HEADLESS_API_KEY! });
-    const store = await qs.store.get();
+    export async function loader() {
+      const store = createStore();
+      const { products: raw } = await store.loadCatalog();
+      return { products: toStoreProducts(raw) };
+    }
     ```
   </Tab>
 </Tabs>
+
+## Locale checklist
+
+1. Set `locale="en-US"` on `ProductCatalog` / `StorefrontProvider` unless you intentionally localize.
+2. Use the same locale in server-only `formatMoney(…, { locale: "en-US" })`.
+3. Verify in Playwright or manual testing with a non-US browser locale.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="React components" icon="layout-grid" href="/sdk/react">
+    Actions, BuyButton, and styling slots.
+  </Card>
+  <Card title="1.x → 2.0" icon="arrow-right-left" href="/sdk/migration-2-0">
+    Breaking changes.
+  </Card>
+</CardGroup>

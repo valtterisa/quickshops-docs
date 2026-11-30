@@ -1,0 +1,92 @@
+---
+title: "1.x to 2.0 breaking changes"
+sidebarTitle: "Migration 2.0"
+description: "What changes when you upgrade @quickshops/sdk to 2.0.0."
+---
+
+**2.0.0** ([SDK PR #112](https://github.com/valtterisa/quickshops/pull/112)) publishes exactly **two** entry points: `@quickshops/sdk` (all server-safe APIs) and `@quickshops/sdk/react` (client UI and hooks). Subpaths and compound namespaces are removed.
+
+## Upgrade
+
+<CodeGroup>
+
+```bash npm
+npm add @quickshops/sdk@2.0.0
+```
+
+```bash pnpm
+pnpm add @quickshops/sdk@2.0.0
+```
+
+```bash yarn
+yarn add @quickshops/sdk@2.0.0
+```
+
+```bash bun
+bun add @quickshops/sdk@2.0.0
+```
+
+</CodeGroup>
+
+## Removed import paths
+
+Do not use these in 2.0.0:
+
+| Removed | Use instead |
+| --- | --- |
+| `@quickshops/sdk/storefront` | `@quickshops/sdk` |
+| `@quickshops/sdk/merchant` | `@quickshops/sdk` (`createMerchant`) |
+| `@quickshops/sdk/models/errors` (and other `/models/*`) | `QuickshopsError` / `QuickshopsMerchantError` from `@quickshops/sdk` |
+| `@quickshops/sdk/types` | Types from `@quickshops/sdk` |
+| `@quickshops/sdk/react/server` | Server helpers from `@quickshops/sdk` only |
+| `Storefront.*` compound namespace | Named exports from `@quickshops/sdk/react` |
+| `CheckoutSuccessParts` compound | Named `CheckoutSuccess*` components |
+| `HTTPClient` (public) | Use `Quickshops` only |
+
+## What changed
+
+| Area | 2.0.0 behavior |
+| --- | --- |
+| **Server data** | `toStoreProducts`, `formatMoney`, types, cart/checkout utils from `@quickshops/sdk` |
+| **Storefront checkout** | `createStore` from `@quickshops/sdk` |
+| **Merchant admin** | `createMerchant` from `@quickshops/sdk` |
+| **Client UI** | Components and hooks from `@quickshops/sdk/react` |
+| **Prices** | `formatMoney` defaults to `en-US`; set `locale` on `StorefrontProvider` / `ProductCatalog` |
+| **No-JS buy** | `actions.buyFormAction` on the provider or catalog |
+| **Factory names** | `useStore` → `createStore`; `useMerchant` → `createMerchant` (no `createMerchantClient`) |
+
+## Typical import fixes
+
+```diff
+- import { toStoreProducts } from "@quickshops/sdk/storefront";
++ import { toStoreProducts } from "@quickshops/sdk";
+```
+
+```diff
+- import { useMerchant } from "@quickshops/sdk/merchant";
++ import { createMerchant } from "@quickshops/sdk";
+```
+
+```diff
+- import { useStore } from "@quickshops/sdk";
++ import { createStore } from "@quickshops/sdk";
+
+- const store = useStore();
++ const store = createStore();
+```
+
+```diff
+- import { QuickshopsError } from "@quickshops/sdk/models/errors";
++ import { QuickshopsError } from "@quickshops/sdk";
+```
+
+```diff
+- import { toStoreProducts } from "@quickshops/sdk/react";
++ import { toStoreProducts } from "@quickshops/sdk";
++ import type { StoreProduct, StorefrontActions } from "@quickshops/sdk";
++ import { ProductCatalog } from "@quickshops/sdk/react";
+```
+
+The authoritative symbol list is the [public API tables](/sdk/installation#public-api-200) on the installation page.
+
+Greenfield apps should follow the [headless quickstart](/sdk/headless-quickstart).

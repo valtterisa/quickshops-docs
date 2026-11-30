@@ -1,0 +1,207 @@
+---
+title: "React storefront components"
+sidebarTitle: "React UI"
+description: "Client-only UI from @quickshops/sdk/react. Import types and server helpers from @quickshops/sdk."
+---
+
+`@quickshops/sdk/react` is **client-only** UI for headless storefronts: product grids, buy buttons, and checkout success views. Components use `data-slot` attributes and shadcn-style CSS variables so you can theme them in Tailwind or plain CSS.
+
+<Note>
+  Requires **`@quickshops/sdk` 2.0.0+** ([SDK PR #112](https://github.com/valtterisa/quickshops/pull/112)). Import `StoreProduct`, `StorefrontActions`, and helpers from [`@quickshops/sdk`](/sdk/installation#public-api-200), not from `@quickshops/sdk/react`.
+</Note>
+
+## Entry points
+
+| Import | Runtime | Use for |
+| --- | --- | --- |
+| `@quickshops/sdk` | Server | `createStore()`, `createMerchant()`, `toStoreProducts`, `formatMoney`, types, cart/checkout utils |
+| `@quickshops/sdk/react` | Client | UI components and hooks only |
+
+## Public API (`@quickshops/sdk/react`)
+
+| Symbol | Kind | Description |
+| --- | --- | --- |
+| `StorefrontProvider` | component | Products, `locale`, `actions` context |
+| `ProductCatalog` | component | Provider + grid (single Astro island) |
+| `ProductGrid` / `ProductCard` | component | Catalog layout |
+| `ProductRoot` + slots | components | `ProductImage`, `ProductHeader`, `ProductTitle`, `ProductDescription`, `ProductContent`, `ProductPrice`, `ProductFooter` |
+| `BuyButton` / `AddToCartButton` | component | Checkout / cart CTAs (`buyFormAction` supported) |
+| `Button` / `buttonVariants` | primitive | Themed button |
+| `CheckoutSuccess` + parts | components | Thank-you page (`CheckoutSuccessRoot`, `CheckoutSuccessTitle`, …) |
+| `useStorefront` | hook | Read provider context |
+| `useProduct` / `useProductOptional` | hook | Read product slot context |
+| `useFormatLocale` | hook | Active price locale |
+| `FormatLocaleProvider` | component | Locale context (advanced) |
+| `*Props` types | type | Component prop types |
+
+## Named exports
+
+```tsx
+"use client";
+
+import type { StoreProduct, StorefrontActions } from "@quickshops/sdk";
+import {
+  StorefrontProvider,
+  ProductGrid,
+  ProductCatalog,
+  BuyButton,
+  CheckoutSuccess,
+  CheckoutSuccessRoot,
+  CheckoutSuccessTitle,
+  CheckoutSuccessEmail,
+  CheckoutSuccessTotal,
+  CheckoutSuccessLineItems,
+} from "@quickshops/sdk/react";
+```
+
+### `ProductCatalog` (Astro and single-island apps)
+
+`ProductCatalog` wraps `StorefrontProvider` and `ProductGrid` in one client subtree. Use it when multiple React islands would break context (typical in **Astro**).
+
+```tsx
+"use client";
+
+import type { StoreProduct, StorefrontActions } from "@quickshops/sdk";
+import { ProductCatalog } from "@quickshops/sdk/react";
+
+export function Shop({
+  products,
+  actions,
+}: {
+  products: StoreProduct[];
+  actions: StorefrontActions;
+}) {
+  return (
+    <ProductCatalog products={products} locale="en-US" actions={actions} />
+  );
+}
+```
+
+```astro
+---
+import { toStoreProducts } from "@quickshops/sdk";
+import { ProductCatalog } from "@quickshops/sdk/react";
+---
+<ProductCatalog client:load products={products} locale="en-US" actions={{ buyFormAction: "/buy" }} />
+```
+
+<Warning>
+  Do **not** mount `StorefrontProvider` and `ProductGrid` in **separate** Astro islands. The grid will not see provider context and renders empty.
+</Warning>
+
+### `StorefrontProvider` + `ProductGrid` (Next.js client boundary)
+
+```tsx
+"use client";
+
+import type { StorefrontActions, StoreProduct } from "@quickshops/sdk";
+import { StorefrontProvider, ProductGrid } from "@quickshops/sdk/react";
+
+export function Shop({
+  products,
+  actions,
+}: {
+  products: StoreProduct[];
+  actions: StorefrontActions;
+}) {
+  return (
+    <StorefrontProvider products={products} locale="en-US" actions={actions}>
+      <ProductGrid />
+    </StorefrontProvider>
+  );
+}
+```
+
+## Locale and hydration-safe prices
+
+`formatMoney` (from `@quickshops/sdk`) defaults to **`en-US`**. Set the same `locale` on the client provider:
+
+```ts
+import { formatMoney } from "@quickshops/sdk";
+
+formatMoney(1900, "usd"); // "$19.00"
+formatMoney(1900, "usd", { locale: "fi-FI" }); // "19,00 $"
+```
+
+```tsx
+<StorefrontProvider products={products} locale="en-US">
+  <ProductGrid />
+</StorefrontProvider>
+```
+
+## Checkout actions
+
+| Field | Purpose |
+| --- | --- |
+| `buy` | Async client hook (e.g. Next.js Server Action) |
+| `buyFormAction` | URL for `<form method="post">` — works **without JavaScript** |
+| `addToCart` | Optional cart mutation hook |
+
+### Buy without JavaScript
+
+```tsx
+<StorefrontProvider
+  products={products}
+  locale="en-US"
+  actions={{ buyFormAction: "/api/buy" }}
+>
+  <ProductGrid />
+</StorefrontProvider>
+```
+
+```ts
+import { createStore } from "@quickshops/sdk";
+import { NextResponse } from "next/server";
+
+const store = createStore();
+
+export async function POST(request: Request) {
+  const productId = String((await request.formData()).get("productId") ?? "");
+  if (!productId) {
+    return NextResponse.json({ error: "productId required" }, { status: 400 });
+  }
+  const { url } = await store.buyNow({ productId });
+  return NextResponse.redirect(url);
+}
+```
+
+## Styling
+
+```css
+[data-slot="product-grid"] { gap: 1.5rem; }
+[data-slot="product-price"] { font-variant-numeric: tabular-nums; }
+[data-slot="buy-button"] { width: 100%; }
+```
+
+## Hooks
+
+Use hooks inside a `StorefrontProvider` or `ProductCatalog` subtree (or under `ProductRoot` for product slots):
+
+```tsx
+import { useStorefront, useFormatLocale } from "@quickshops/sdk/react";
+
+export function CustomHeader() {
+  const { store } = useStorefront();
+  const locale = useFormatLocale();
+  return (
+    <header>
+      {store?.name} · prices use {locale}
+    </header>
+  );
+}
+```
+
+## Checkout success UI
+
+Compose with named `CheckoutSuccess*` parts or the `CheckoutSuccess` wrapper. The legacy `CheckoutSuccessParts` compound export is removed in 2.0.0.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Headless quickstart" icon="rocket" href="/sdk/headless-quickstart">
+    End-to-end setup in five minutes.
+  </Card>
+  <Card title="Framework guides" icon="layers" href="/sdk/framework-guides">
+    SSR, SSG, and static export patterns.
+  </Card>
+</CardGroup>
