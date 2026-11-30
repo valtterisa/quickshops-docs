@@ -10,8 +10,8 @@ Quickshops Headless keys work like Stripe: **secret** keys for trusted servers, 
 
 | Type | Prefix | Dashboard label | Runs in |
 | --- | --- | --- | --- |
-| **Secret** | `qk_` | Secret (qk_) | Server only — env `HEADLESS_API_KEY` |
-| **Publishable** | `pk_` | Publishable (pk_) | Client bundles — `NEXT_PUBLIC_` / `PUBLIC_` / `VITE_PUBLIC_` variants |
+| **Secret** | `qk_` | Secret (qk_) | Server only — env `QUICKSHOPS_SECRET_KEY` |
+| **Publishable** | `pk_` | Publishable (pk_) | Client bundles — `QUICKSHOPS_PUBLISHABLE_KEY` with `NEXT_PUBLIC_` / `PUBLIC_` / `VITE_PUBLIC_` prefixes |
 
 ### Create keys
 
@@ -35,7 +35,7 @@ Quickshops Headless keys work like Stripe: **secret** keys for trusted servers, 
 ### Server (`qk_`)
 
 ```bash
-HEADLESS_API_KEY=qk_...
+QUICKSHOPS_SECRET_KEY=qk_...
 SITE_URL=https://your-store.example
 HEADLESS_API_URL=https://api.quickshops.app
 ```
@@ -72,7 +72,7 @@ Using a **`qk_`** key on public browser routes, or **`pk_`** where a secret is r
 Examples:
 
 - `qk_` used against `/v1/public/*` from the browser
-- `pk_` passed as `HEADLESS_API_KEY` for server-only helpers
+- `pk_` passed as `QUICKSHOPS_SECRET_KEY` for server-only helpers
 
 ## REST auth (reference)
 

@@ -10,9 +10,9 @@ Configuration problems surface when you call `createStore()` or checkout helpers
 
 | Condition | When it throws |
 | --- | --- |
-| Missing `HEADLESS_API_KEY` with `QUICKSHOPS_MOCK=0` | Live `loadCatalog()` / API calls |
+| Missing `QUICKSHOPS_SECRET_KEY` with `QUICKSHOPS_MOCK=0` | Live `loadCatalog()` / API calls |
 | Missing `SITE_URL` | Live checkout helpers that need redirect URLs |
-| `pk_` in `HEADLESS_API_KEY` | Wrong key type for server factory |
+| `pk_` in `QUICKSHOPS_SECRET_KEY` | Wrong key type for server factory |
 | `qk_` in `NEXT_PUBLIC_*` | Never ship secret keys to the browser |
 
 Without a key, **mock mode** serves the fixture catalog and does not throw on `loadCatalog()`. Messages link to [installation](/sdk/installation) and [API keys](/sdk/api-keys).

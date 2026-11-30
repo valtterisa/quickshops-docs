@@ -56,7 +56,7 @@ Call this endpoint from your server-side handler using the authenticated subscri
 const response = await fetch("https://api.quickshops.app/v1/subscription/portal", {
   method: "POST",
   headers: {
-    "x-api-key": process.env.HEADLESS_API_KEY!,
+    "x-api-key": process.env.QUICKSHOPS_SECRET_KEY!,
     "Content-Type": "application/json",
   },
   body: JSON.stringify({ memberSessionId: currentUser.sessionId }),

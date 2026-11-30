@@ -38,7 +38,7 @@ Server-side catalog at build time still uses `createStore()` with **`qk_` on the
 
 ## Mock mode (no keys yet)
 
-`createStore()` enables **mock mode** when `HEADLESS_API_KEY` is missing (`QUICKSHOPS_MOCK=0` disables it):
+`createStore()` enables **mock mode** when `QUICKSHOPS_SECRET_KEY` is missing (`QUICKSHOPS_MOCK=0` disables it):
 
 - `loadCatalog()` → fixture catalog (`StoreProduct[]`)
 - Demo checkout on the client via `ProductCatalog` (demo banner + `/thanks`)

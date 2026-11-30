@@ -112,6 +112,10 @@
             ]
           },
           {
+            "group": "CLI",
+            "pages": ["cli/overview"]
+          },
+          {
             "group": "AI & MCP",
             "pages": ["mcp/overview", "mcp/connecting"]
           }

@@ -1,61 +1,73 @@
 ---
-title: "AI & MCP: Connect AI Agents to Your Store"
-sidebarTitle: "AI & MCP"
-description: "Quickshops supports MCP, making every store operation available as an AI-callable tool. Connect Claude, Cursor, or any MCP agent to your store."
+title: "Manage your store from Claude or Cursor"
+sidebarTitle: "MCP"
+description: "Connect Claude, Cursor, or ChatGPT to Quickshops MCP for reads, product/order writes, and propose/apply review."
 ---
 
-Quickshops implements the [Model Context Protocol (MCP)](https://modelcontextprotocol.io/), which means every operation available through the REST API is also available as a structured tool that any MCP-compatible AI agent can call. You can connect Claude Desktop, Cursor, or your own custom LLM agent to your store and let it perform real actions — listing products, building a cart, or generating a checkout URL — without writing any integration code yourself.
+Connect **Claude Desktop**, **Cursor**, or **ChatGPT** to Quickshops over Streamable HTTP MCP. The same `/v1` API powers the [storefront SDK](/sdk/installation) and [`qs` CLI](/cli/overview); MCP exposes admin and catalog tools.
 
-## How it works
+<Info>
+  MCP connections require a **trial or Pro** plan. Start one from **Account → Billing** before connecting.
+</Info>
 
-The MCP server runs alongside the REST API and automatically generates one tool per API route. Tool names are derived directly from the HTTP method and path, so the mapping is always predictable:
+## What you can do
 
-| REST route | MCP tool name |
-|---|---|
-| `GET /v1/products` | `get_products` |
-| `POST /v1/cart` | `post_cart` |
-| `POST /v1/cart/:cartId/lines` | `post_cart_cartId_lines` |
-| `POST /v1/checkout/session` | `post_checkout_session` |
+- Read store settings, products, customers, orders, subscriptions, and media
+- Create, update, and delete products directly
+- Mark orders shipped and issue refunds
+- Propose multi-field store changes (for example shipping/discounts), then apply or discard after you confirm
 
-When an AI agent calls a tool, the MCP server proxies the request directly into the REST API on your behalf. Your API key is forwarded through the entire chain, so the same authentication and rate-limiting rules apply whether a request arrives via MCP or REST.
+The **storefront SDK** does not include these writes — use MCP, the [dashboard](https://dash.quickshops.app), or [`qs`](/cli/overview).
 
-## Transport
+## Connect
 
-The MCP server uses **Streamable HTTP** transport — MCP over HTTP with SSE for server-to-client notifications. Three endpoints handle the full session lifecycle:
+| Setting | Value |
+| --- | --- |
+| Server URL | `https://mcp.quickshops.app/mcp` |
+| Sign-in | Your Quickshops account (OAuth), or a **secret key** for Cursor/automation |
 
-| Method | Path | Purpose |
-|---|---|---|
-| `POST` | `/mcp` | Initialize a session or dispatch a tool call |
-| `GET` | `/mcp` | SSE stream for server notifications |
-| `DELETE` | `/mcp` | Terminate a session |
+### API key (Cursor / automation)
 
-Sessions are identified by the `mcp-session-id` header, which is assigned during the `initialize` handshake.
+Create a **secret key** under **Settings → API keys**:
 
-## Authentication
-
-Authentication uses the same `x-api-key` header as the REST API. Pass your headless API key with every request:
-
+```json
+{
+  "mcpServers": {
+    "quickshops": {
+      "url": "https://mcp.quickshops.app/mcp",
+      "headers": {
+        "Authorization": "Bearer qk_your_key_here"
+      }
+    }
+  }
+}
 ```
-x-api-key: qk_your_key_here
-```
 
-Your key is validated on every HTTP request before it reaches the MCP layer. An invalid or missing key returns HTTP `401` immediately.
+`x-api-key` is an equivalent header.
 
 <Warning>
-  Never expose your API key in client-side code or public repositories. Cart, checkout, and subscription tools perform write operations — use your key only in trusted server-side or MCP client configurations.
+  Treat your secret key like a password. Only paste it into trusted tools on your own machine.
 </Warning>
 
-## MCP server endpoint
+## Try it out
 
-```
-https://mcp.quickshops.app/mcp
-```
+- "Add a $29 digital product for my Notion templates"
+- "List open physical orders and mark ORD_… shipped with tracking 1Z…"
+- "Refund yesterday's order and restock inventory"
+
+## Related
 
 <CardGroup cols={2}>
-  <Card title="Connect your AI client" icon="plug" href="/mcp/connecting">
-    Step-by-step instructions for Claude Desktop, Cursor, and custom MCP clients.
+  <Card title="TypeScript SDK" icon="package" href="/sdk/installation">
+    Storefront-only (`createStore()`).
   </Card>
-  <Card title="REST API reference" icon="code" href="/api/overview">
-    Explore the underlying REST endpoints that every MCP tool maps to.
+  <Card title="qs CLI" icon="terminal" href="/cli/overview">
+    Same ops from a shell.
+  </Card>
+  <Card title="Connect MCP" icon="plug" href="/mcp/connecting">
+    Claude Desktop and Cursor setup.
+  </Card>
+  <Card title="REST API" icon="code" href="/api/overview">
+    HTTP reference.
   </Card>
 </CardGroup>

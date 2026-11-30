@@ -19,7 +19,7 @@ Each framework gives you a server boundary (Server Components, `.astro` frontmat
     | Server Component / route | `createStore` from `@quickshops/sdk` |
     | Client Component | `ProductCatalog` from `@quickshops/sdk/react` |
 
-    Add `server-only` to any module that reads `process.env.HEADLESS_API_KEY`.
+    Add `server-only` to any module that reads `process.env.QUICKSHOPS_SECRET_KEY`.
 
     ### SSR page
 
@@ -120,7 +120,7 @@ Each framework gives you a server boundary (Server Components, `.astro` frontmat
   </Tab>
 
   <Tab title="React / Vite">
-    Vite SPAs cannot safely hold `HEADLESS_API_KEY`. Proxy catalog through your backend, or use `pk_` + `ProductCatalog` only on static data:
+    Vite SPAs cannot safely hold `QUICKSHOPS_SECRET_KEY`. Proxy catalog through your backend, or use `pk_` + `ProductCatalog` only on static data:
 
     ```ts server/catalog.ts
     import { createStore } from "@quickshops/sdk";

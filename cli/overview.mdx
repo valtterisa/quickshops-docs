@@ -1,0 +1,75 @@
+---
+title: "qs CLI"
+sidebarTitle: "qs CLI"
+description: "Thin command-line client for the Quickshops Headless API — catalog and order ops, not storefront UI."
+---
+
+<Note>
+  Requires a **trial or Pro** **secret key** (`qk_…`). The CLI calls `/v1` over HTTPS (built-in HTTP client, not `@quickshops/sdk`).
+</Note>
+
+Admin and ops (products, orders, ship, refund) belong here or in the dashboard — not in the [storefront SDK](/sdk/installation).
+
+## Install
+
+```bash
+npm install -g @quickshops/cli
+qs --help
+```
+
+Or run once:
+
+```bash
+npx @quickshops/cli products list
+```
+
+Node 20 or later. `qs init` scaffolds a storefront with Tailwind v4 `@source` for `@quickshops/sdk/react`.
+
+## Auth
+
+```bash
+qs login --key qk_your_key_here
+# optional:
+qs login --key qk_… --api-url https://api.quickshops.app
+```
+
+Env overrides:
+
+- `QUICKSHOPS_SECRET_KEY` — secret key (`qk_`)
+- `QUICKSHOPS_API_URL` (optional API host)
+
+```bash
+qs whoami
+```
+
+## Products
+
+```bash
+qs products list [--limit 20] [--include-inactive]
+qs products create --name NAME --price CENTS --tax-code CODE \
+  [--type digital|physical] [--download-url URL]
+qs products update <productId> [--name NAME] [--price CENTS] [--active true|false]
+qs products delete <productId>
+```
+
+`--price` is **integer cents**.
+
+## Orders
+
+```bash
+qs orders list [--limit 10]
+qs orders get <orderId>
+qs orders ship <orderId> [--tracking NUMBER] [--carrier NAME]
+qs orders refund <orderId> [--line-item-id ID…] [--restock true|false]
+```
+
+## Relationship to SDK / MCP
+
+| Surface | Best for |
+| --- | --- |
+| `qs` | Quick ops in a terminal or agent shell |
+| [@quickshops/sdk](/sdk/installation) | Storefront code (`createStore()` only) |
+| [MCP](/mcp/overview) | Conversational agents in Cursor / Claude |
+| [REST API](/api/overview) | Non-TS languages |
+
+All call `https://api.quickshops.app/v1`.

@@ -40,13 +40,25 @@ export function StoreShop({ products }: { products: StoreProduct[] }) {
 }
 ```
 
-| Behavior without `HEADLESS_API_KEY` | What happens |
+| Behavior without `QUICKSHOPS_SECRET_KEY` | What happens |
 | --- | --- |
 | **Mock mode** | `createStore()` serves the fixture catalog from `loadCatalog()` |
 | **Default buy** | `ProductCatalog` without `checkout` / `pk_` → demo checkout to **`/thanks`** + demo banner |
-| **Force live API** | Set `QUICKSHOPS_MOCK=0` — then `HEADLESS_API_KEY` and `SITE_URL` are required |
+| **Force live API** | Set `QUICKSHOPS_MOCK=0` — then `QUICKSHOPS_SECRET_KEY` and `SITE_URL` are required |
 
 Add a simple **`app/thanks/page.tsx`** so the demo redirect has a destination.
+
+### Tailwind CSS (required)
+
+React UI is **Tailwind-only** — scan the SDK bundle or components render unstyled:
+
+```css app/globals.css
+@import "tailwindcss";
+@source "../node_modules/@quickshops/sdk/esm/**/*.js";
+@custom-variant dark (&:where(.dark, .dark *));
+```
+
+Tailwind v3: add `./node_modules/@quickshops/sdk/esm/**/*.js` to `content`. See [React UI — Tailwind](/sdk/react#tailwind-css-required-for-styling) for PostCSS, Astro, `className` overrides, and `dark:` support.
 
 ### Scaffold with the CLI
 
@@ -63,7 +75,7 @@ npx @quickshops/cli init
 
 | Prefix | Where it runs | Use for |
 | --- | --- | --- |
-| **`qk_`** | Server only (`HEADLESS_API_KEY`) | SSR: `createStore()`, cart |
+| **`qk_`** | Server only (`QUICKSHOPS_SECRET_KEY`) | SSR: `createStore()`, cart |
 | **`pk_`** | Browser / static bundles (`NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`, Astro `PUBLIC_…`, Vite `VITE_PUBLIC_…`) | Public catalog + checkout via **`GET/POST /v1/public/*`** |
 
 Create keys in the dashboard under **Settings → API keys**. Publishable keys require **allowed origins** (CORS and Stripe redirect validation).
@@ -75,7 +87,7 @@ Create keys in the dashboard under **Settings → API keys**. Publishable keys r
 ### Server checkout (SSR)
 
 ```bash .env.local
-HEADLESS_API_KEY=qk_...
+QUICKSHOPS_SECRET_KEY=qk_...
 SITE_URL=https://your-store.example
 HEADLESS_API_URL=https://api.quickshops.app
 ```
@@ -107,7 +119,7 @@ Paid `getCheckoutSession` clears the cart cookie when `createStore({ cookies })`
 ### Deploy checklist
 
 1. **Quickshops + Stripe** — Publish products; complete **Stripe Connect** in the dashboard (no Stripe secret in your repo).
-2. **Env on the host** — Copy `.env.example` from an example app: `HEADLESS_API_KEY`, publishable key, `SITE_URL`, optional `HEADLESS_API_URL`.
+2. **Env on the host** — Copy `.env.example` from an example app: `QUICKSHOPS_SECRET_KEY`, publishable key, `SITE_URL`, optional `HEADLESS_API_URL`.
 3. **Deploy** — SSR (Vercel/Netlify/Cloudflare) or static export with `pk_`. Example READMEs cover `build:static` and Playwright `test:ci` in demo mode.
 
 ## Example repos

@@ -17,6 +17,34 @@ description: "Client-only UI from @quickshops/sdk/react — ProductCatalog, BuyB
 | `@quickshops/sdk` | Server | `createStore`, `formatMoney`, `QuickshopsError`, types |
 | `@quickshops/sdk/react` | Client | `ProductCatalog`, `BuyButton`, `ProductGrid`, `ProductCard`, `CheckoutSuccess`, `useFormatLocale` |
 
+## Tailwind CSS (required for styling)
+
+`@quickshops/sdk/react` ships **only Tailwind utility classes** in the compiled `esm/` output (no CSS file, no runtime `tailwindcss` dependency). Your app must run Tailwind so those classes are generated.
+
+**Tailwind v4** (recommended) — in your global CSS:
+
+```css
+@import "tailwindcss";
+/* Adjust depth to your app root → node_modules */
+@source "../node_modules/@quickshops/sdk/esm/**/*.js";
+@custom-variant dark (&:where(.dark, .dark *));
+```
+
+Next.js: `postcss.config.mjs` with `"@tailwindcss/postcss": {}` and devDependencies `tailwindcss`, `@tailwindcss/postcss`.
+
+**Tailwind v3** — `tailwind.config.js`:
+
+```js
+module.exports = {
+  content: [
+    "./app/**/*.{js,ts,jsx,tsx}",
+    "./node_modules/@quickshops/sdk/esm/**/*.js",
+  ],
+};
+```
+
+Enable dark mode with the `class` strategy and add `dark` on `<html>` when you want dark styles. Components include `dark:` utilities (for example buy buttons and cards). Every component accepts **`className`** (and related props such as `gridClassName` on `ProductCatalog`) and merges with defaults via `cn()` (`tailwind-merge` + `clsx`).
+
 ## `ProductCatalog`
 
 `ProductCatalog` renders the product grid, wires checkout, and shows an automatic **demo mode banner** when checkout is not configured (no `checkout` prop and no `pk_` env).
@@ -52,7 +80,7 @@ export function StoreShop({
 | Configuration | Behavior |
 | --- | --- |
 | `checkout="/api/buy"` | Progressive-enhancement `POST` to your SSR route (no client buy helpers) |
-| `NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` (or Astro/Vite `pk_` env names) | Browser Stripe checkout via `/v1/public/*` — **auto-wired** when set |
+| Publishable key env (for example `NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`) | Browser Stripe checkout via `/v1/public/*` — **auto-wired** when set |
 | Neither | Demo checkout → `/thanks` + visible demo banner |
 
 Override auto-wiring with the optional **`onBuy`** prop on `ProductCatalog` only.

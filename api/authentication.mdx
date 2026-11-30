@@ -39,10 +39,10 @@ curl https://api.quickshops.app/v1/products \
 Your environment configuration should look something like this:
 
 ```bash
-HEADLESS_API_KEY=qk_...
+QUICKSHOPS_SECRET_KEY=qk_...
 ```
 
-Then read the variable in your server-side code and include it in each request header. Do not hard-code the key in source files.
+Store your **secret key** in `QUICKSHOPS_SECRET_KEY` on the server. Read it in server-side code and send it as `x-api-key` (or `Authorization: Bearer` when using the SDK). Never hard-code the key or expose it in the browser.
 
 ## Key rotation
 

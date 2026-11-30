@@ -4,14 +4,14 @@ sidebarTitle: "Installation"
 description: "Install @quickshops/sdk 2.0.0, configure env vars, and use createStore on the server with ProductCatalog on the client."
 ---
 
-The Quickshops SDK gives you a typed **server** storefront API and optional **client** React UI. Install once, try **mock mode** without a key, then call `createStore()` on the server and render [`ProductCatalog`](/sdk/react) on the client.
+The Quickshops SDK is **storefront-only**: typed catalog, cart, and checkout via **`createStore()`** from `@quickshops/sdk`. Catalog CRUD, ship, and refund use the [dashboard](https://dash.quickshops.app), [`qs` CLI](/cli/overview), or [MCP](/mcp/overview) — not the SDK. Install once, try **mock mode** without a key, then render [`ProductCatalog`](/sdk/react) on the client (requires [Tailwind](/sdk/react#tailwind-css-required-for-styling)).
 
 <Note>
   **`@quickshops/sdk@2.0.0`** ships with [SDK PR #112](https://github.com/valtterisa/quickshops/pull/112). Pin `2.0.0` in production once published.
 </Note>
 
 <Tip>
-  **No API key yet?** Omit `HEADLESS_API_KEY` — `createStore()` runs in **mock mode** with a fixture catalog. Set `QUICKSHOPS_MOCK=0` to require live credentials.
+  **No API key yet?** Omit `QUICKSHOPS_SECRET_KEY` — `createStore()` runs in **mock mode** with a fixture catalog. Set `QUICKSHOPS_MOCK=0` to require live credentials.
 </Tip>
 
 ## Minimal storefront (two files)
@@ -98,7 +98,7 @@ See [React UI](/sdk/react).
 
 ```bash
 # Server only — never use NEXT_PUBLIC_ for qk_
-HEADLESS_API_KEY=qk_...
+QUICKSHOPS_SECRET_KEY=qk_...
 HEADLESS_API_URL=https://api.quickshops.app
 SITE_URL=https://your-custom-storefront.example
 
@@ -110,14 +110,14 @@ QUICKSHOPS_MOCK=1   # optional: force fixture catalog
 
 | Variable | Required | Description |
 | --- | --- | --- |
-| `HEADLESS_API_KEY` | For live SSR | Secret key with `qk_` prefix |
+| `QUICKSHOPS_SECRET_KEY` | For live SSR | Secret key with `qk_` prefix |
 | `SITE_URL` | For live checkout | Public storefront origin (Stripe redirects) |
 | Publishable `pk_*` env | For static/SSG | See [API keys](/sdk/api-keys) — `ProductCatalog` picks it up |
 | `HEADLESS_API_URL` | No | API host; default `https://api.quickshops.app` |
 
 ## `createStore()`
 
-Without `HEADLESS_API_KEY`, `createStore()` serves a **fixture catalog** from `loadCatalog()` and demo checkout URLs. Override with `QUICKSHOPS_MOCK=0` or add `qk_` + `SITE_URL` for live SSR checkout.
+Without `QUICKSHOPS_SECRET_KEY`, `createStore()` serves a **fixture catalog** from `loadCatalog()` and demo checkout URLs. Override with `QUICKSHOPS_MOCK=0` or add `qk_` + `SITE_URL` for live SSR checkout.
 
 `createStore()` accepts **`qk_`** (server) or **`pk_`** when appropriate for the runtime. Never put `qk_` in browser bundles.
 
@@ -170,13 +170,16 @@ Admin flows (catalog CRUD, orders, refunds) belong in the [dashboard](https://da
 >
 Integrate @quickshops/sdk@2.0.0 for a headless Quickshops storefront.
 
-1. Dependencies: @quickshops/sdk (and server-only for Next.js).
-2. Server env: HEADLESS_API_KEY, SITE_URL — never NEXT_PUBLIC_ for qk_.
-3. Server: createStore from "@quickshops/sdk"; loadCatalog() returns StoreProduct[].
-4. Client: ProductCatalog from "@quickshops/sdk/react" with checkout="/api/buy" or pk_ env for static.
-5. Optional cart: createStore({ cookies }) with addToCart / checkoutCart.
+1. Dependencies: @quickshops/sdk, react, tailwindcss (+ @tailwindcss/postcss for v4).
+2. Tailwind: @source "../node_modules/@quickshops/sdk/esm/**/*.js" (v4) or content glob (v3).
+3. Server env: QUICKSHOPS_SECRET_KEY (secret key qk_), SITE_URL — never expose secret key in the browser.
+4. Static/browser: NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY (publishable key pk_) or framework PUBLIC_/VITE_PUBLIC_ variants.
+5. Server: createStore from "@quickshops/sdk"; loadCatalog() returns StoreProduct[].
+6. Client: ProductCatalog from "@quickshops/sdk/react" with checkout="/api/buy" or publishable key auto-wiring.
+7. No createMerchant — admin is dashboard/qs/MCP only.
 
 Follow https://docs.quickshops.app/sdk/headless-quickstart
+Optional skill: npx skills add valtterisa/quickshops --skill quickshops-headless-storefront
 </Prompt>
 
 ## Next steps

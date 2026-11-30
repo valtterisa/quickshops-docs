@@ -6,6 +6,8 @@ description: "Learn how to use the Quickshops Headless REST API to build custom 
 
 The Quickshops Headless API is a REST API that lets you build fully custom storefronts on top of your Quickshops store. Instead of using a Quickshops-managed template, you fetch store data, manage carts, and initiate checkout from your own frontend or backend using standard HTTP requests. All responses are JSON.
 
+For TypeScript storefronts, prefer [`createStore()`](/sdk/installation) from `@quickshops/sdk` (catalog, cart, checkout only). Product CRUD and order admin use the dashboard, [`qs` CLI](/cli/overview), or [MCP](/mcp/overview) — not the SDK.
+
 ## Base URL
 
 ```
