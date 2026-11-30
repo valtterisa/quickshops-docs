@@ -1,6 +1,6 @@
 import { defineConfig, devices } from "@playwright/test";
 
-const baseURL = process.env.DOCS_URL ?? "http://127.0.0.1:3333";
+const baseURL = process.env.DOCS_URL ?? "http://localhost:3333";
 
 export default defineConfig({
   testDir: "./tests/e2e",
@@ -18,7 +18,7 @@ export default defineConfig({
     ? undefined
     : {
         command: "npx mint dev --port 3333",
-        url: "http://127.0.0.1:3333",
+        url: "http://localhost:3333",
         reuseExistingServer: true,
         timeout: 120_000,
       },

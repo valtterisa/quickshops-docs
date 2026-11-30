@@ -4,29 +4,26 @@ sidebarTitle: "API keys"
 description: "Secret server keys, publishable browser keys, allowed origins, and public API routes."
 ---
 
-Quickshops Headless keys work like Stripe: **secret** keys for trusted servers, **publishable** keys for browsers and static sites.
+Quickshops Headless keys work like Stripe: a **secret** key for trusted servers and a **publishable** key for browsers and static sites. Create both from the dashboard.
 
 ## Key types
 
-| Type | Prefix | Dashboard label | Runs in |
+| Type | Prefix | Dashboard card | Runs in |
 | --- | --- | --- | --- |
-| **Secret** | `qk_` | Secret (qk_) | Server only — env `QUICKSHOPS_SECRET_KEY` |
-| **Publishable** | `pk_` | Publishable (pk_) | Client bundles — `QUICKSHOPS_PUBLISHABLE_KEY` with `NEXT_PUBLIC_` / `PUBLIC_` / `VITE_PUBLIC_` prefixes |
+| **Secret** | `qk_` | **Secret key** | Server only — env `QUICKSHOPS_SECRET_KEY` |
+| **Publishable** | `pk_` | **Publishable key** | Client bundles — `QUICKSHOPS_PUBLISHABLE_KEY` with `NEXT_PUBLIC_` / `PUBLIC_` / `VITE_PUBLIC_` prefixes |
 
-### Create keys
+## Get keys from the dashboard
 
 <Steps>
-  <Step title="Open the dashboard">
-    Log in at [dash.quickshops.app](https://dash.quickshops.app).
+  <Step title="Open API keys">
+    In the [Quickshops dashboard](https://dash.quickshops.app), go to **Dashboard → API keys**.
   </Step>
-  <Step title="Settings → API keys">
-    Choose **Secret** or **Publishable**.
+  <Step title="Secret key">
+    On the **Secret key** card, create or roll a key prefixed with `qk_`. The plaintext value is **shown once** — copy it into `QUICKSHOPS_SECRET_KEY` on your host or in a secrets manager.
   </Step>
-  <Step title="Publishable: allowed origins">
-    For `pk_`, list HTTPS origins (and local dev URLs) that may call `/v1/public/*` and receive Stripe redirects.
-  </Step>
-  <Step title="Copy once">
-    Store the plaintext key in host env vars or a secrets manager.
+  <Step title="Publishable key">
+    On the **Publishable key** card, create or roll a key prefixed with `pk_`. Configure **allowed origins** (HTTPS production URLs and local dev URLs) that may call `/v1/public/*` and receive Stripe redirects. Copy the key into `QUICKSHOPS_PUBLISHABLE_KEY` with the framework prefix from [Installation](/sdk/installation#environment-variables).
   </Step>
 </Steps>
 

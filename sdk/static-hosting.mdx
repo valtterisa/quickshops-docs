@@ -45,7 +45,7 @@ Server-side catalog at build time still uses `createStore()` with **`qk_` on the
 
 ## Next.js `output: export`
 
-See `owner-examples/quickshops-example-next` on [SDK PR #112](https://github.com/valtterisa/quickshops/pull/112):
+The **quickshops-example-next** sample app demonstrates:
 
 1. Catalog at **build time** via `createStore().loadCatalog()` (mock or `qk_` in CI only).
 2. `npm run build:static` — static export variant (drops server routes, uses client `pk_` checkout).
@@ -53,7 +53,7 @@ See `owner-examples/quickshops-example-next` on [SDK PR #112](https://github.com
 
 ## Astro static
 
-`qs init` adds `astro.config.static.mjs` and `build:static`. Frontmatter calls `createStore()` at build time; `ProductCatalog` `client:load` uses publishable checkout when `PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` is set. Example: `owner-examples/quickshops-example-astro`.
+`qs init` adds `astro.config.static.mjs` and `build:static`. Frontmatter calls `createStore()` at build time; `ProductCatalog` `client:load` uses publishable checkout when `PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` is set. Example: **quickshops-example-astro**.
 
 ## Vite / SPA
 

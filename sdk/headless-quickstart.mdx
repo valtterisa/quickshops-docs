@@ -5,7 +5,7 @@ description: "Try @quickshops/sdk with zero config, then wire qk_/pk_ keys and d
 ---
 
 <Note>
-  Guides target **`@quickshops/sdk@2.0.0`** ([SDK PR #112](https://github.com/valtterisa/quickshops/pull/112)).
+  Requires **`@quickshops/sdk` 2.0**.
 </Note>
 
 ## Zero-config demo (no API key)
@@ -124,14 +124,9 @@ Paid `getCheckoutSession` clears the cart cookie when `createStore({ cookies })`
 
 ## Example repos
 
-Reference implementations ship on SDK PR #112 under `owner-examples/` (intended standalone repos `quickshops-example-next` and `quickshops-example-astro`):
+Official example apps (**quickshops-example-next**, **quickshops-example-astro**) mirror this quickstart: `npm run dev` with **no `.env`** in demo mode, plus `build`, `build:static`, and `test:ci` for static export.
 
-| Stack | Monorepo path | Verified flows |
-| --- | --- | --- |
-| **Next.js App Router** | `owner-examples/quickshops-example-next` | `npm run dev` (no `.env`), `build`, `build:static`, `test:ci` |
-| **Astro** | `owner-examples/quickshops-example-astro` | SSR + `build:static`, `test:ci` |
-
-Until `@quickshops/sdk@2` is on npm, examples use `vendor/quickshops-sdk-2.0.0.tgz`.
+Install **`@quickshops/sdk` 2.0** from npm before copying an example.
 
 ## Framework walkthroughs
 
