@@ -4,3 +4,6 @@ test-results/
 playwright-report/
 playwright/.cache/
 /opt/cursor/artifacts/
+logo/_brand-dev-wordmark.svg
+logo/_favicon-original.jpg
+logo/icon-dark.svg
