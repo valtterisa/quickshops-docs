@@ -54,6 +54,9 @@ Do not use these in 2.0.0:
 | **Prices** | `formatMoney` defaults to `en-US`; set `locale` on `StorefrontProvider` / `ProductCatalog` |
 | **No-JS buy** | `actions.buyFormAction` on the provider or catalog |
 | **Factory names** | `useStore` → `createStore`; `useMerchant` → `createMerchant` (no `createMerchantClient`) |
+| **Mock / demo** | No key → fixture catalog; `ProductCatalog` demo → `/thanks` |
+| **Static checkout** | `pk_` + `createPublishableBuy` / `createPublishableStore`; removed build-time checkout URL embed |
+| **CLI** | `qs init` scaffolds storefront + `build:static` |
 
 ## Typical import fixes
 

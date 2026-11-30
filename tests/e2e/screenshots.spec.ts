@@ -1,24 +1,20 @@
-import { expect, test, type Browser, type Page } from "@playwright/test";
+import { test } from "@playwright/test";
+import {
+  expectDarkDocument,
+  gotoWithTheme,
+} from "./theme-helpers";
 
 const pages = [
   { path: "/sdk/headless-quickstart", name: "headless-quickstart" },
   { path: "/sdk/installation", name: "installation" },
   { path: "/sdk/react", name: "react" },
+  { path: "/sdk/static-hosting", name: "static-hosting" },
+  { path: "/sdk/api-keys", name: "api-keys" },
 ];
-
-async function setDarkMode(page: Page) {
-  const theme = page
-    .locator(
-      'button[aria-label*="theme" i], button[aria-label*="dark" i], button[aria-label*="light" i]',
-    )
-    .first();
-  if (await theme.isVisible()) await theme.click();
-}
 
 for (const { path, name } of pages) {
   test(`screenshot ${name} desktop light`, async ({ page }) => {
-    await page.goto(path);
-    await expect(page.locator("h1").first()).toBeVisible();
+    await gotoWithTheme(page, path, "light");
     await page.screenshot({
       path: `/opt/cursor/artifacts/docs-${name}-desktop-light.png`,
       fullPage: true,
@@ -26,21 +22,21 @@ for (const { path, name } of pages) {
   });
 
   test(`screenshot ${name} desktop dark`, async ({ page }) => {
-    await page.goto(path);
-    await setDarkMode(page);
+    await gotoWithTheme(page, path, "dark");
+    await expectDarkDocument(page);
     await page.screenshot({
       path: `/opt/cursor/artifacts/docs-${name}-desktop-dark.png`,
       fullPage: true,
     });
   });
 
-  test(`screenshot ${name} mobile light`, async ({ browser }: { browser: Browser }) => {
+  test(`screenshot ${name} mobile light`, async ({ browser }) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       colorScheme: "light",
     });
     const page = await context.newPage();
-    await page.goto(path);
+    await gotoWithTheme(page, path, "light");
     await page.screenshot({
       path: `/opt/cursor/artifacts/docs-${name}-mobile-light.png`,
       fullPage: true,
@@ -48,14 +44,14 @@ for (const { path, name } of pages) {
     await context.close();
   });
 
-  test(`screenshot ${name} mobile dark`, async ({ browser }: { browser: Browser }) => {
+  test(`screenshot ${name} mobile dark`, async ({ browser }) => {
     const context = await browser.newContext({
       viewport: { width: 390, height: 844 },
       colorScheme: "dark",
     });
     const page = await context.newPage();
-    await page.goto(path);
-    await setDarkMode(page);
+    await gotoWithTheme(page, path, "dark");
+    await expectDarkDocument(page);
     await page.screenshot({
       path: `/opt/cursor/artifacts/docs-${name}-mobile-dark.png`,
       fullPage: true,

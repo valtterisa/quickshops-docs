@@ -92,6 +92,8 @@
             "pages": [
               "sdk/headless-quickstart",
               "sdk/installation",
+              "sdk/static-hosting",
+              "sdk/api-keys",
               "sdk/framework-guides",
               "sdk/react",
               "sdk/error-handling",
@@ -118,8 +120,8 @@
     ]
   },
   "logo": {
-    "light": "https://media.brand.dev/1f4fe822-a24e-4eca-83f2-1823c7b95c9d.svg",
-    "dark": "https://media.brand.dev/1f4fe822-a24e-4eca-83f2-1823c7b95c9d.svg"
+    "light": "/logo/light.svg",
+    "dark": "/logo/dark.svg"
   },
   "navbar": {
     "links": [

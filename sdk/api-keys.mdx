@@ -1,0 +1,104 @@
+---
+title: "Headless API keys (qk_ and pk_)"
+sidebarTitle: "API keys"
+description: "Secret server keys, publishable browser keys, allowed origins, and public API routes."
+---
+
+Quickshops Headless keys work like Stripe: **secret** keys for trusted servers, **publishable** keys for browsers and static sites.
+
+## Key types
+
+| Type | Prefix | Dashboard label | Runs in |
+| --- | --- | --- | --- |
+| **Secret** | `qk_` | Secret (qk_) | Server only — env `HEADLESS_API_KEY` |
+| **Publishable** | `pk_` | Publishable (pk_) | Client bundles — `NEXT_PUBLIC_` / `PUBLIC_` / `VITE_PUBLIC_` variants |
+
+### Create keys
+
+<Steps>
+  <Step title="Open the dashboard">
+    Log in at [dash.quickshops.app](https://dash.quickshops.app).
+  </Step>
+  <Step title="Settings → API keys">
+    Choose **Secret** or **Publishable**.
+  </Step>
+  <Step title="Publishable: allowed origins">
+    For `pk_`, list HTTPS origins (and local dev URLs) that may call `/v1/public/*` and receive Stripe redirects.
+  </Step>
+  <Step title="Copy once">
+    Store the plaintext key in host env vars or a secrets manager.
+  </Step>
+</Steps>
+
+## Environment variables
+
+### Server (`qk_`)
+
+```bash
+HEADLESS_API_KEY=qk_...
+SITE_URL=https://your-store.example
+HEADLESS_API_URL=https://api.quickshops.app
+```
+
+Used by `createStore()`, `createMerchant()`, and the OpenAPI `Quickshops` client. Never prefix with `NEXT_PUBLIC_`.
+
+### Browser (`pk_`)
+
+The SDK reads the first set value among ([`PUBLISHABLE_KEY_ENV_NAMES`](/sdk/installation#public-api-200)):
+
+- `QUICKSHOPS_PUBLISHABLE_KEY`
+- `NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`
+- `VITE_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`
+- `PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` (Astro)
+
+```bash
+NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY=pk_...
+```
+
+Wire checkout with `createPublishableStore()` / `createPublishableBuy` — see [Static hosting](/sdk/static-hosting).
+
+## Public API routes (`pk_` only)
+
+| Method | Route | Description |
+| --- | --- | --- |
+| `GET` | `/v1/public/catalog` | Published store + active products |
+| `POST` | `/v1/public/checkout/session` | Body: `productId`, `quantity` (1–99), `successUrl`, `cancelUrl` |
+
+CORS is enabled on `/v1/public/*`. Rate limits apply (`headlessApiPublicCatalogRead`, `headlessApiPublicCheckoutCreate`).
+
+## `WRONG_KEY_TYPE`
+
+Using a **`qk_`** key on private routes that expect publishable context, or sending **`pk_`** where a secret is required, yields:
+
+| HTTP | Code | Meaning |
+| --- | --- | --- |
+| `403` | `WRONG_KEY_TYPE` | Key prefix does not match the route or SDK helper |
+
+Examples:
+
+- `qk_` used against `/v1/public/*` from the browser
+- `pk_` passed to `createStore()` / `HEADLESS_API_KEY`
+
+The SDK also **warns in development** via `warnIfSecretKeyExposedInPublicEnv` and `warnWrongKeyTypeForContext` when env or props mix key types.
+
+## REST auth (reference)
+
+Server integrations using raw HTTP still send:
+
+```bash
+curl https://api.quickshops.app/v1/products \
+  -H "Authorization: Bearer qk_..."
+```
+
+Publishable browser calls use the public routes above with `pk_` per the Headless API contract. See also [API authentication](/api/authentication).
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Static hosting" icon="globe" href="/sdk/static-hosting">
+    Client checkout with `pk_`.
+  </Card>
+  <Card title="Error handling" icon="alert-triangle" href="/sdk/error-handling">
+    `QuickshopsError` and HTTP codes.
+  </Card>
+</CardGroup>

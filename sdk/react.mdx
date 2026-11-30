@@ -32,7 +32,56 @@ description: "Client-only UI from @quickshops/sdk/react. Import types and server
 | `useProduct` / `useProductOptional` | hook | Read product slot context |
 | `useFormatLocale` | hook | Active price locale |
 | `FormatLocaleProvider` | component | Locale context (advanced) |
+| `createPublishableBuy` | function | Static/SPA checkout via `pk_` + `/v1/public/checkout/session` |
+| `createDemoBuyRedirect` | function | Demo buy → path (no keys) |
+| `createFormPostBuy` | function | Form POST buy helper |
+| `createCheckoutMapBuy` | function | Prebuilt session URL map (advanced) |
 | `*Props` types | type | Component prop types |
+
+## Default checkout on `ProductCatalog`
+
+When you omit `actions`, `ProductCatalog`:
+
+1. **Auto-wires `createPublishableBuy`** if a `pk_` env var is set (`NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`, etc.).
+2. Otherwise uses **demo checkout → `/thanks`** (matches mock server catalog).
+
+```tsx
+<ProductCatalog products={products} locale="en-US" />
+```
+
+For live SSR, pass explicit actions:
+
+```tsx
+<ProductCatalog
+  products={products}
+  locale="en-US"
+  actions={{ buy: buyProduct, buyFormAction: "/api/buy" }}
+/>
+```
+
+## Client checkout helpers
+
+```tsx
+import {
+  ProductCatalog,
+  createPublishableBuy,
+  createDemoBuyRedirect,
+} from "@quickshops/sdk/react";
+
+// Static site with pk_
+<ProductCatalog
+  products={products}
+  actions={{ buy: createPublishableBuy({ successPath: "/thanks" }) }}
+/>
+
+// Demo only
+<ProductCatalog
+  products={products}
+  actions={{ buy: createDemoBuyRedirect("/thanks") }}
+/>
+```
+
+See [Static hosting](/sdk/static-hosting) and [API keys](/sdk/api-keys).
 
 ## Named exports
 

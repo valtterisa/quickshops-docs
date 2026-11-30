@@ -4,11 +4,39 @@ sidebarTitle: "Installation"
 description: "Install @quickshops/sdk 2.0.0, configure HEADLESS_API_KEY and SITE_URL, and use the server and React entry points."
 ---
 
-The Quickshops JavaScript SDK gives you a typed server client for the Headless API plus optional React UI. Install it once, keep secrets on the server, and call `createStore()` from loaders, Server Components, or route handlers.
+The Quickshops JavaScript SDK gives you a typed server client for the Headless API plus optional React UI. Install it once, try **mock mode** without a key, then call `createStore()` or `createPublishableStore()` from the server and render [`ProductCatalog`](/sdk/react) on the client.
 
 <Note>
-  **`@quickshops/sdk` 2.0.0** ships with [SDK PR #112](https://github.com/valtterisa/quickshops/pull/112). Pin `2.0.0` in production once published.
+  **`@quickshops/sdk@2.0.0`** ships with [SDK PR #112](https://github.com/valtterisa/quickshops/pull/112). Pin `2.0.0` in production once published.
 </Note>
+
+<Tip>
+  **No API key yet?** Omit `HEADLESS_API_KEY` — `createStore()` runs in **mock mode** with `DEMO_STORE_FIXTURE`. Set `QUICKSHOPS_MOCK=0` to require live credentials.
+</Tip>
+
+## Minimal storefront (two files)
+
+```tsx app/page.tsx
+import { createStore, toStoreProducts } from "@quickshops/sdk";
+import { StoreShop } from "./store-shop";
+
+export default async function Page() {
+  const { products } = await createStore().loadCatalog();
+  return <StoreShop products={toStoreProducts(products)} />;
+}
+```
+
+```tsx app/store-shop.tsx
+"use client";
+import type { StoreProduct } from "@quickshops/sdk";
+import { ProductCatalog } from "@quickshops/sdk/react";
+
+export function StoreShop({ products }: { products: StoreProduct[] }) {
+  return <ProductCatalog products={products} locale="en-US" />;
+}
+```
+
+`ProductCatalog` defaults to **demo checkout → `/thanks`** when `actions` is omitted. Scaffold with `npx @quickshops/cli init` (`qs init`). Start at [Headless quickstart](/sdk/headless-quickstart).
 
 ## Install the package
 
@@ -52,9 +80,17 @@ The package publishes **exactly two** entry points. Deep imports such as `@quick
 | `Quickshops` | class | OpenAPI HTTP client (`products`, `cart`, `checkout`, …) |
 | `QuickshopsError` | class | Base Headless API error |
 | `createStore` | function | Storefront server helper (`loadCatalog`, `buyNow`, cart cookies, …) |
+| `resolveStoreMockMode` | function | Whether fixture catalog is active |
+| `DEMO_STORE_FIXTURE` | const | Mock catalog payload |
 | `QuickshopsStore` | type | Return type of `createStore` |
-| `UseStoreOptions` | type | `createStore` config |
+| `CreateStoreOptions` | type | `createStore` config |
+| `createPublishableStore` | function | Browser-safe catalog client (`/v1/public/*`) |
 | `createMerchant` | function | Merchant catalog and order API |
+| `PUBLISHABLE_KEY_ENV_NAMES` | const | Env names for `pk_` |
+| `readPublishableKeyFromEnv` | function | Resolve `pk_` from env |
+| `classifyQuickshopsKeyPrefix` | function | `pk_` / `qk_` / null |
+| `warnIfSecretKeyExposedInPublicEnv` | function | Dev guard for `qk_` in public env |
+| `warnWrongKeyTypeForContext` | function | Dev guard for key/context mismatch |
 | `QuickshopsMerchantError` | class | Merchant HTTP errors |
 | `QuickshopsMerchant` | type | Merchant client type |
 | `MerchantClientOptions` | type | Merchant client config |
@@ -111,6 +147,10 @@ import { HEADLESS_ENV_TEMPLATE } from "@quickshops/sdk";
 
 console.log(HEADLESS_ENV_TEMPLATE);
 ```
+
+## `createStore()` and mock mode
+
+Without `HEADLESS_API_KEY`, `createStore()` serves **`DEMO_STORE_FIXTURE`** from `loadCatalog()` and demo checkout URLs on `SITE_URL`. Override with `QUICKSHOPS_MOCK=0` or add `qk_` + `SITE_URL` for live SSR checkout.
 
 ## Server: `createStore()` and helpers
 

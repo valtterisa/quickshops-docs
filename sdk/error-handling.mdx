@@ -10,10 +10,12 @@ Configuration problems surface when you call `createStore()` or checkout helpers
 
 | Condition | When it throws |
 | --- | --- |
-| Missing `HEADLESS_API_KEY` | `createStore()` before any network call |
-| Missing `SITE_URL` | Checkout helpers that need redirect URLs |
+| Missing `HEADLESS_API_KEY` with `QUICKSHOPS_MOCK=0` | Live `loadCatalog()` / API calls |
+| Missing `SITE_URL` | Live checkout helpers that need redirect URLs |
+| `pk_` in `HEADLESS_API_KEY` | Wrong factory — use `createPublishableStore` / client `createPublishableBuy` |
+| `qk_` in `NEXT_PUBLIC_*` | Dev warnings; never ship to production |
 
-Messages link to [installation](/sdk/installation) and warn against `NEXT_PUBLIC_` for secrets.
+Without a key, **mock mode** serves the fixture catalog and does not throw on `loadCatalog()`. Messages link to [installation](/sdk/installation) and [API keys](/sdk/api-keys).
 
 ```ts
 import { createStore } from "@quickshops/sdk";
@@ -49,11 +51,12 @@ try {
 
 Merchant dashboard calls use `QuickshopsMerchantError` from the same package when you call `createMerchant()`. Do not import from `@quickshops/sdk/models/*`.
 
-| Status | Typical cause |
-| --- | --- |
-| `401` | Missing or revoked `qk_` key |
-| `404` | Product, cart, or session not found |
-| `429` | Rate limit — back off and retry |
+| Status | Code (typical) | Cause |
+| --- | --- | --- |
+| `401` | `UNAUTHORIZED` | Missing or revoked key |
+| `403` | `WRONG_KEY_TYPE` | `qk_` on `/v1/public/*` or wrong key for route — see [API keys](/sdk/api-keys) |
+| `404` | `NOT_FOUND` | Product, cart, or session not found |
+| `429` | `RATE_LIMITED` | Rate limit — back off and retry |
 
 ## React development warnings
 
