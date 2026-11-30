@@ -1,10 +1,10 @@
 ---
 title: "Framework integration guides"
 sidebarTitle: "Framework guides"
-description: "Integrate @quickshops/sdk with Next.js App Router, Astro islands, and React/Vite using server-safe imports and ProductCatalog."
+description: "Integrate @quickshops/sdk with Next.js App Router, Astro islands, and Vite using createStore and ProductCatalog."
 ---
 
-Each framework gives you a server boundary (Server Components, `.astro` frontmatter, loaders, or API routes) and a client surface for React UI. The pattern is the same everywhere: **`createStore()` on the server**, **`toStoreProducts` from a server entry**, **`ProductCatalog` or `StorefrontProvider` on the client**.
+Each framework gives you a server boundary (Server Components, `.astro` frontmatter, loaders, or API routes) and a client surface for React UI. The pattern is the same everywhere: **`createStore().loadCatalog()` on the server** (returns `StoreProduct[]`), **`ProductCatalog` on the client**.
 
 <Note>
   Examples assume **`@quickshops/sdk@2.0.0`**. Full apps: **`owner-examples/quickshops-example-next`** and **`owner-examples/quickshops-example-astro`** on [SDK PR #112](https://github.com/valtterisa/quickshops/pull/112) (`npm run dev` works with **no `.env`** in demo mode). In-monorepo copies: `packages/sdk-example-next`, `packages/sdk-example-astro`, `packages/sdk-example-vite`.
@@ -16,8 +16,8 @@ Each framework gives you a server boundary (Server Components, `.astro` frontmat
 
     | Layer | Imports |
     | --- | --- |
-    | Server Component / Action | `createStore` from `@quickshops/sdk`, `toStoreProducts` from `@quickshops/sdk` |
-    | Client Component | `ProductCatalog` or named primitives from `@quickshops/sdk/react` |
+    | Server Component / route | `createStore` from `@quickshops/sdk` |
+    | Client Component | `ProductCatalog` from `@quickshops/sdk/react` |
 
     Add `server-only` to any module that reads `process.env.HEADLESS_API_KEY`.
 
@@ -25,23 +25,11 @@ Each framework gives you a server boundary (Server Components, `.astro` frontmat
 
     ```tsx app/page.tsx
     import { createStore } from "@quickshops/sdk";
-    import { toStoreProducts } from "@quickshops/sdk";
     import { StoreShop } from "@/components/store-shop";
-    import { buyProductAction } from "@/app/actions";
 
-    const store = createStore();
-
-    export default async function Page() {
-      const { products: raw } = await store.loadCatalog();
-      return (
-        <StoreShop
-          products={toStoreProducts(raw)}
-          actions={{
-            buy: buyProductAction,
-            buyFormAction: "/api/buy",
-          }}
-        />
-      );
+  export default async function Page() {
+      const { products } = await createStore().loadCatalog();
+      return <StoreShop products={products} checkout="/api/buy" />;
     }
     ```
 
@@ -49,66 +37,56 @@ Each framework gives you a server boundary (Server Components, `.astro` frontmat
     "use client";
 
     import { ProductCatalog } from "@quickshops/sdk/react";
-    import type { StoreProduct, StorefrontActions } from "@quickshops/sdk";
+    import type { StoreProduct } from "@quickshops/sdk";
 
     export function StoreShop({
       products,
-      actions,
+      checkout,
     }: {
       products: StoreProduct[];
-      actions: StorefrontActions;
+      checkout?: string;
     }) {
       return (
-        <ProductCatalog products={products} locale="en-US" actions={actions} />
+        <ProductCatalog products={products} locale="en-US" checkout={checkout} />
       );
     }
     ```
 
-  ### Static export (`force-static`)
+    ### Static export (`force-static`)
 
     ```tsx app/static/page.tsx
-    import { toStoreProducts } from "@quickshops/sdk";
+    import { createStore } from "@quickshops/sdk";
     import { StoreShop } from "@/components/store-shop";
-    import { FIXTURE_PRODUCTS } from "@/lib/fixtures";
 
     export const dynamic = "force-static";
 
-    export default function StaticPage() {
-      const products = toStoreProducts(FIXTURE_PRODUCTS);
-      return (
-        <StoreShop products={products} actions={{ buyFormAction: "/api/buy" }} />
-      );
+    export default async function StaticPage() {
+      const { products } = await createStore().loadCatalog();
+      return <StoreShop products={products} />;
     }
     ```
 
-    For live catalogs at build time, call `createStore().loadCatalog()` inside `generateStaticParams` / `generateMetadata` patterns your bundler supports, or use ISR.
+    For static export with live checkout, set `NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` — `ProductCatalog` auto-wires client checkout. See [Static hosting](/sdk/static-hosting).
 
-    ### Server Actions and form POST
+    ### Form POST checkout
 
-    See [React UI — buyFormAction](/sdk/react#buy-without-javascript) for `/api/buy` and Server Action examples.
+    See [React UI — SSR buy route](/sdk/react#ssr-buy-route) for `/api/buy` and `checkout="/api/buy"`.
 
     <Warning>
-      Do not import `@quickshops/sdk/react` in Server Components for data helpers — use `@quickshops/sdk`. Render UI via named exports in a client file.
+      Do not import `@quickshops/sdk/react` in Server Components for data — use `@quickshops/sdk`. Render UI in a client file.
     </Warning>
   </Tab>
 
   <Tab title="Astro">
-    ### Overview
-
-    Astro frontmatter is a **server** context. UI must be a client island.
-
     ### One `ProductCatalog` island
 
     ```astro src/pages/index.astro
     ---
     import { createStore } from "@quickshops/sdk";
-    import { toStoreProducts } from "@quickshops/sdk";
     import { ProductCatalog } from "@quickshops/sdk/react";
     import "../styles/global.css";
 
-    const store = createStore({ env: import.meta.env });
-    const { products: raw } = await store.loadCatalog();
-    const products = toStoreProducts(raw);
+    const { products } = await createStore().loadCatalog();
     ---
 
     <html lang="en">
@@ -118,15 +96,13 @@ Each framework gives you a server boundary (Server Components, `.astro` frontmat
           client:load
           products={products}
           locale="en-US"
-          actions={{ buyFormAction: "/buy" }}
+          checkout="/api/buy"
         />
       </body>
     </html>
     ```
 
     ### Server-only prices in `.astro`
-
-    Format money in frontmatter without importing client components:
 
     ```astro
     ---
@@ -140,59 +116,45 @@ Each framework gives you a server boundary (Server Components, `.astro` frontmat
     ### SSR vs static
 
     - **SSR:** default `astro build` with `output: "server"`.
-    - **Static:** use a separate config (for example `astro.config.static.mjs`) and build-time `loadCatalog()` when credentials are available in CI.
-
-    <Warning>
-      Never put `StorefrontProvider` and `ProductGrid` in **separate** islands — context does not cross islands and the grid renders empty.
-    </Warning>
+    - **Static:** separate `astro.config.static.mjs`, build-time `loadCatalog()`, and `pk_` for client checkout.
   </Tab>
 
   <Tab title="React / Vite">
-    Vite SPAs cannot safely hold `HEADLESS_API_KEY`. Proxy through your backend:
+    Vite SPAs cannot safely hold `HEADLESS_API_KEY`. Proxy catalog through your backend, or use `pk_` + `ProductCatalog` only on static data:
 
     ```ts server/catalog.ts
     import { createStore } from "@quickshops/sdk";
-    import { toStoreProducts } from "@quickshops/sdk";
-
-    const store = createStore();
 
     export async function GET() {
-      const { products: raw } = await store.loadCatalog();
-      return Response.json({ products: toStoreProducts(raw) });
+      const { products } = await createStore().loadCatalog();
+      return Response.json({ products });
     }
     ```
 
     ```tsx src/App.tsx
     import { ProductCatalog } from "@quickshops/sdk/react";
     import { useEffect, useState } from "react";
+    import type { StoreProduct } from "@quickshops/sdk";
 
     export default function App() {
-      const [products, setProducts] = useState([]);
+      const [products, setProducts] = useState<StoreProduct[]>([]);
       useEffect(() => {
-        fetch("/api/catalog").then((r) => r.json()).then(setProducts);
+        fetch("/api/catalog").then((r) => r.json()).then((d) => setProducts(d.products));
       }, []);
-      return (
-        <ProductCatalog
-          products={products}
-          locale="en-US"
-          actions={{ buyFormAction: "/api/buy" }}
-        />
-      );
+      return <ProductCatalog products={products} locale="en-US" />;
     }
     ```
   </Tab>
 
   <Tab title="Remix / TanStack">
-    Call `createStore()` inside `loader` / server functions and pass serialized `StoreProduct[]` into a client route module that renders `ProductCatalog`.
+    Call `createStore()` inside `loader` / server functions and pass `StoreProduct[]` into a client route that renders `ProductCatalog`.
 
     ```ts
     import { createStore } from "@quickshops/sdk";
-    import { toStoreProducts } from "@quickshops/sdk";
 
     export async function loader() {
-      const store = createStore();
-      const { products: raw } = await store.loadCatalog();
-      return { products: toStoreProducts(raw) };
+      const { products } = await createStore().loadCatalog();
+      return { products };
     }
     ```
   </Tab>
@@ -200,15 +162,15 @@ Each framework gives you a server boundary (Server Components, `.astro` frontmat
 
 ## Locale checklist
 
-1. Set `locale="en-US"` on `ProductCatalog` / `StorefrontProvider` unless you intentionally localize.
+1. Set `locale="en-US"` on `ProductCatalog` unless you intentionally localize.
 2. Use the same locale in server-only `formatMoney(…, { locale: "en-US" })`.
-3. Verify in Playwright or manual testing with a non-US browser locale.
+3. Verify with a non-US browser locale in manual or Playwright tests.
 
 ## Related
 
 <CardGroup cols={2}>
   <Card title="React components" icon="layout-grid" href="/sdk/react">
-    Actions, BuyButton, and styling slots.
+    ProductCatalog, checkout, and demo banner.
   </Card>
   <Card title="1.x → 2.0" icon="arrow-right-left" href="/sdk/migration-2-0">
     Breaking changes.

@@ -19,12 +19,12 @@ npm add @quickshops/sdk
 **`app/page.tsx`** (Server Component):
 
 ```tsx app/page.tsx
-import { createStore, toStoreProducts } from "@quickshops/sdk";
+import { createStore } from "@quickshops/sdk";
 import { StoreShop } from "./store-shop";
 
 export default async function Page() {
   const { products } = await createStore().loadCatalog();
-  return <StoreShop products={toStoreProducts(products)} />;
+  return <StoreShop products={products} />;
 }
 ```
 
@@ -42,8 +42,8 @@ export function StoreShop({ products }: { products: StoreProduct[] }) {
 
 | Behavior without `HEADLESS_API_KEY` | What happens |
 | --- | --- |
-| **Mock mode** | `createStore()` serves `DEMO_STORE_FIXTURE` from `loadCatalog()` |
-| **Default buy** | `ProductCatalog` with no `actions` redirects demo checkout to **`/thanks`** |
+| **Mock mode** | `createStore()` serves the fixture catalog from `loadCatalog()` |
+| **Default buy** | `ProductCatalog` without `checkout` / `pk_` → demo checkout to **`/thanks`** + demo banner |
 | **Force live API** | Set `QUICKSHOPS_MOCK=0` — then `HEADLESS_API_KEY` and `SITE_URL` are required |
 
 Add a simple **`app/thanks/page.tsx`** so the demo redirect has a destination.
@@ -63,7 +63,7 @@ npx @quickshops/cli init
 
 | Prefix | Where it runs | Use for |
 | --- | --- | --- |
-| **`qk_`** | Server only (`HEADLESS_API_KEY`) | Full Headless API: `createStore()`, cart, merchant, OpenAPI `Quickshops` |
+| **`qk_`** | Server only (`HEADLESS_API_KEY`) | SSR: `createStore()`, cart, `createMerchant` |
 | **`pk_`** | Browser / static bundles (`NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`, Astro `PUBLIC_…`, Vite `VITE_PUBLIC_…`) | Public catalog + checkout via **`GET/POST /v1/public/*`** |
 
 Create keys in the dashboard under **Settings → API keys**. Publishable keys require **allowed origins** (CORS and Stripe redirect validation).
@@ -80,16 +80,29 @@ SITE_URL=https://your-store.example
 HEADLESS_API_URL=https://api.quickshops.app
 ```
 
-Wire a server action or `POST /api/buy` that calls `createStore().buyNow({ productId })`. See [Installation](/sdk/installation#createstore-and-mock-mode) and [React UI](/sdk/react).
+Wire `POST /api/buy` that calls `createStore().buyNow({ productId })` and set `checkout="/api/buy"` on `ProductCatalog`. See [Installation](/sdk/installation) and [React UI](/sdk/react).
 
 ### Static / client checkout (`pk_`)
 
-For `output: export`, Astro static, or Vite SPAs, set a publishable key and use [`createPublishableBuy`](/sdk/react) or omit `actions` on `ProductCatalog` when the env var is present. Full path: [Static hosting](/sdk/static-hosting).
+For `output: export`, Astro static, or Vite SPAs, set a publishable key — **`ProductCatalog` auto-wires** Stripe checkout. Full path: [Static hosting](/sdk/static-hosting).
 
 ```bash
 NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY=pk_...
 SITE_URL=https://your-store.example
 ```
+
+### Optional cart
+
+```ts
+import { cookies } from "next/headers";
+import { createStore } from "@quickshops/sdk";
+
+const store = createStore({ cookies: await cookies() });
+await store.addToCart({ productId: "prod_…" });
+await store.checkoutCart();
+```
+
+Paid `getCheckoutSession` clears the cart cookie when `createStore({ cookies })` was used.
 
 ### Deploy checklist
 
@@ -112,36 +125,35 @@ Until `@quickshops/sdk@2` is on npm, examples use `vendor/quickshops-sdk-2.0.0.t
 
 <Tabs>
   <Tab title="Next.js">
-    Demo flow above works in App Router. For buy actions, add:
+    Demo flow above works in App Router. For SSR buy:
 
-    ```ts app/actions.ts
-    "use server";
-    import { redirect } from "next/navigation";
+    ```ts app/api/buy/route.ts
+    import { NextResponse } from "next/server";
     import { createStore } from "@quickshops/sdk";
 
-    export async function buyProduct(productId: string) {
+    export async function POST(request: Request) {
+      const productId = String((await request.formData()).get("productId") ?? "");
       const { url } = await createStore().buyNow({ productId });
-      redirect(url);
+      return NextResponse.redirect(url);
     }
     ```
 
-    Pass `actions={{ buy: buyProduct, buyFormAction: "/api/buy" }}` when you are ready to leave pure demo mode.
+    Pass `checkout="/api/buy"` on `ProductCatalog` when leaving pure demo mode.
   </Tab>
   <Tab title="Astro">
     ```astro
     ---
-    import { createStore, toStoreProducts } from "@quickshops/sdk";
+    import { createStore } from "@quickshops/sdk";
     import { ProductCatalog } from "@quickshops/sdk/react";
     const { products } = await createStore().loadCatalog();
-    const normalized = toStoreProducts(products);
     ---
-    <ProductCatalog client:load products={normalized} locale="en-US" />
+    <ProductCatalog client:load products={products} locale="en-US" checkout="/api/buy" />
     ```
 
-    Use **one** `ProductCatalog` island — do not split `StorefrontProvider` and `ProductGrid` across islands.
+    Use **one** `ProductCatalog` island for the whole shop grid + checkout.
   </Tab>
   <Tab title="Static export">
-    See [Static hosting](/sdk/static-hosting) for `pk_`, `build:static`, and `createPublishableBuy`.
+    See [Static hosting](/sdk/static-hosting) for `pk_`, `build:static`, and client checkout.
   </Tab>
 </Tabs>
 
@@ -149,7 +161,7 @@ Until `@quickshops/sdk@2` is on npm, examples use `vendor/quickshops-sdk-2.0.0.t
 
 <CardGroup cols={2}>
   <Card title="Installation" icon="package" href="/sdk/installation">
-    Public API, env vars, `createPublishableStore`.
+    Public API, env vars, createStore.
   </Card>
   <Card title="API keys" icon="key" href="/sdk/api-keys">
     `qk_` vs `pk_`, origins, public endpoints.
@@ -158,6 +170,6 @@ Until `@quickshops/sdk@2` is on npm, examples use `vendor/quickshops-sdk-2.0.0.t
     SSG and client checkout.
   </Card>
   <Card title="React UI" icon="layout-grid" href="/sdk/react">
-    `ProductCatalog`, `createPublishableBuy`, demo buy helpers.
+    ProductCatalog, checkout, demo banner.
   </Card>
 </CardGroup>

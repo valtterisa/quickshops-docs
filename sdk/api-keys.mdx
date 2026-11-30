@@ -40,22 +40,17 @@ SITE_URL=https://your-store.example
 HEADLESS_API_URL=https://api.quickshops.app
 ```
 
-Used by `createStore()`, `createMerchant()`, and the OpenAPI `Quickshops` client. Never prefix with `NEXT_PUBLIC_`.
+Used by `createStore()`, `createMerchant()`. Never prefix with `NEXT_PUBLIC_`.
 
 ### Browser (`pk_`)
 
-The SDK reads the first set value among ([`PUBLISHABLE_KEY_ENV_NAMES`](/sdk/installation#public-api-200)):
-
-- `QUICKSHOPS_PUBLISHABLE_KEY`
-- `NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`
-- `VITE_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`
-- `PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` (Astro)
+The SDK reads the first set publishable env among framework-specific names (see [Installation](/sdk/installation#environment-variables)):
 
 ```bash
 NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY=pk_...
 ```
 
-Wire checkout with `createPublishableStore()` / `createPublishableBuy` — see [Static hosting](/sdk/static-hosting).
+Wire checkout with **`ProductCatalog`** — it auto-detects `pk_` and calls `/v1/public/*`. See [Static hosting](/sdk/static-hosting).
 
 ## Public API routes (`pk_` only)
 
@@ -68,18 +63,16 @@ CORS is enabled on `/v1/public/*`. Rate limits apply (`headlessApiPublicCatalogR
 
 ## `WRONG_KEY_TYPE`
 
-Using a **`qk_`** key on private routes that expect publishable context, or sending **`pk_`** where a secret is required, yields:
+Using a **`qk_`** key on public browser routes, or **`pk_`** where a secret is required, yields:
 
 | HTTP | Code | Meaning |
 | --- | --- | --- |
-| `403` | `WRONG_KEY_TYPE` | Key prefix does not match the route or SDK helper |
+| `403` | `WRONG_KEY_TYPE` | Key prefix does not match the route or runtime |
 
 Examples:
 
 - `qk_` used against `/v1/public/*` from the browser
-- `pk_` passed to `createStore()` / `HEADLESS_API_KEY`
-
-The SDK also **warns in development** via `warnIfSecretKeyExposedInPublicEnv` and `warnWrongKeyTypeForContext` when env or props mix key types.
+- `pk_` passed as `HEADLESS_API_KEY` for server-only helpers
 
 ## REST auth (reference)
 

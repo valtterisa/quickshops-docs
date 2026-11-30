@@ -1,248 +1,152 @@
 ---
 title: "React storefront components"
 sidebarTitle: "React UI"
-description: "Client-only UI from @quickshops/sdk/react. Import types and server helpers from @quickshops/sdk."
+description: "Client-only UI from @quickshops/sdk/react — ProductCatalog, BuyButton, CheckoutSuccess."
 ---
 
-`@quickshops/sdk/react` is **client-only** UI for headless storefronts: product grids, buy buttons, and checkout success views. Components use `data-slot` attributes and shadcn-style CSS variables so you can theme them in Tailwind or plain CSS.
+`@quickshops/sdk/react` is **client-only** UI for headless storefronts. Fetch data with [`createStore()`](/sdk/installation) on the server, then pass `StoreProduct[]` into React components.
 
 <Note>
-  Requires **`@quickshops/sdk` 2.0.0+** ([SDK PR #112](https://github.com/valtterisa/quickshops/pull/112)). Import `StoreProduct`, `StorefrontActions`, and helpers from [`@quickshops/sdk`](/sdk/installation#public-api-200), not from `@quickshops/sdk/react`.
+  Requires **`@quickshops/sdk@2.0.0`** ([SDK PR #112](https://github.com/valtterisa/quickshops/pull/112)). Import types and server factories from `@quickshops/sdk` only — never from `@quickshops/sdk/react`.
 </Note>
 
-## Entry points
+## Public exports
 
-| Import | Runtime | Use for |
+| Package | Runtime | Public API |
 | --- | --- | --- |
-| `@quickshops/sdk` | Server | `createStore()`, `createMerchant()`, `toStoreProducts`, `formatMoney`, types, cart/checkout utils |
-| `@quickshops/sdk/react` | Client | UI components and hooks only |
+| `@quickshops/sdk` | Server | `createStore`, `createMerchant`, `formatMoney`, `QuickshopsError`, types |
+| `@quickshops/sdk/react` | Client | `ProductCatalog`, `BuyButton`, `ProductGrid`, `ProductCard`, `CheckoutSuccess`, `useFormatLocale` |
 
-## Public API (`@quickshops/sdk/react`)
+## `ProductCatalog`
 
-| Symbol | Kind | Description |
-| --- | --- | --- |
-| `StorefrontProvider` | component | Products, `locale`, `actions` context |
-| `ProductCatalog` | component | Provider + grid (single Astro island) |
-| `ProductGrid` / `ProductCard` | component | Catalog layout |
-| `ProductRoot` + slots | components | `ProductImage`, `ProductHeader`, `ProductTitle`, `ProductDescription`, `ProductContent`, `ProductPrice`, `ProductFooter` |
-| `BuyButton` / `AddToCartButton` | component | Checkout / cart CTAs (`buyFormAction` supported) |
-| `Button` / `buttonVariants` | primitive | Themed button |
-| `CheckoutSuccess` + parts | components | Thank-you page (`CheckoutSuccessRoot`, `CheckoutSuccessTitle`, …) |
-| `useStorefront` | hook | Read provider context |
-| `useProduct` / `useProductOptional` | hook | Read product slot context |
-| `useFormatLocale` | hook | Active price locale |
-| `FormatLocaleProvider` | component | Locale context (advanced) |
-| `createPublishableBuy` | function | Static/SPA checkout via `pk_` + `/v1/public/checkout/session` |
-| `createDemoBuyRedirect` | function | Demo buy → path (no keys) |
-| `createFormPostBuy` | function | Form POST buy helper |
-| `createCheckoutMapBuy` | function | Prebuilt session URL map (advanced) |
-| `*Props` types | type | Component prop types |
+`ProductCatalog` renders the product grid, wires checkout, and shows an automatic **demo mode banner** when checkout is not configured (no `checkout` prop and no `pk_` env).
 
-## Default checkout on `ProductCatalog`
+```tsx app/page.tsx
+import { createStore } from "@quickshops/sdk";
+import { StoreShop } from "./store-shop";
 
-When you omit `actions`, `ProductCatalog`:
-
-1. **Auto-wires `createPublishableBuy`** if a `pk_` env var is set (`NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`, etc.).
-2. Otherwise uses **demo checkout → `/thanks`** (matches mock server catalog).
-
-```tsx
-<ProductCatalog products={products} locale="en-US" />
+export default async function ShopPage() {
+  const { products } = await createStore().loadCatalog();
+  return <StoreShop products={products} checkout="/api/buy" />;
+}
 ```
 
-For live SSR, pass explicit actions:
+```tsx app/store-shop.tsx
+"use client";
+import type { StoreProduct } from "@quickshops/sdk";
+import { ProductCatalog } from "@quickshops/sdk/react";
+
+export function StoreShop({
+  products,
+  checkout,
+}: {
+  products: StoreProduct[];
+  checkout?: string;
+}) {
+  return <ProductCatalog products={products} checkout={checkout} locale="en-US" />;
+}
+```
+
+### Checkout modes
+
+| Configuration | Behavior |
+| --- | --- |
+| `checkout="/api/buy"` | Progressive-enhancement `POST` to your SSR route (no client buy helpers) |
+| `NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` (or Astro/Vite `pk_` env names) | Browser Stripe checkout via `/v1/public/*` — **auto-wired** when set |
+| Neither | Demo checkout → `/thanks` + visible demo banner |
+
+Override auto-wiring with the optional **`onBuy`** prop on `ProductCatalog` only.
 
 ```tsx
 <ProductCatalog
   products={products}
   locale="en-US"
-  actions={{ buy: buyProduct, buyFormAction: "/api/buy" }}
+  onBuy={async ({ productId }) => {
+    // custom client checkout
+  }}
 />
 ```
 
-## Client checkout helpers
+## Layout components
 
-```tsx
-import {
-  ProductCatalog,
-  createPublishableBuy,
-  createDemoBuyRedirect,
-} from "@quickshops/sdk/react";
+| Export | Purpose |
+| --- | --- |
+| `ProductGrid` / `ProductCard` | Build custom layouts instead of the default catalog grid |
+| `BuyButton` | Standalone buy CTA when you compose your own layout |
+| `CheckoutSuccess` | Thank-you page for paid sessions |
+| `useFormatLocale` | Read the active locale for custom price formatting |
 
-// Static site with pk_
-<ProductCatalog
-  products={products}
-  actions={{ buy: createPublishableBuy({ successPath: "/thanks" }) }}
-/>
+## Astro
 
-// Demo only
-<ProductCatalog
-  products={products}
-  actions={{ buy: createDemoBuyRedirect("/thanks") }}
-/>
-```
-
-See [Static hosting](/sdk/static-hosting) and [API keys](/sdk/api-keys).
-
-## Named exports
-
-```tsx
-"use client";
-
-import type { StoreProduct, StorefrontActions } from "@quickshops/sdk";
-import {
-  StorefrontProvider,
-  ProductGrid,
-  ProductCatalog,
-  BuyButton,
-  CheckoutSuccess,
-  CheckoutSuccessRoot,
-  CheckoutSuccessTitle,
-  CheckoutSuccessEmail,
-  CheckoutSuccessTotal,
-  CheckoutSuccessLineItems,
-} from "@quickshops/sdk/react";
-```
-
-### `ProductCatalog` (Astro and single-island apps)
-
-`ProductCatalog` wraps `StorefrontProvider` and `ProductGrid` in one client subtree. Use it when multiple React islands would break context (typical in **Astro**).
-
-```tsx
-"use client";
-
-import type { StoreProduct, StorefrontActions } from "@quickshops/sdk";
-import { ProductCatalog } from "@quickshops/sdk/react";
-
-export function Shop({
-  products,
-  actions,
-}: {
-  products: StoreProduct[];
-  actions: StorefrontActions;
-}) {
-  return (
-    <ProductCatalog products={products} locale="en-US" actions={actions} />
-  );
-}
-```
+Use **one** `ProductCatalog` island — do not split grid and checkout across separate islands.
 
 ```astro
 ---
-import { toStoreProducts } from "@quickshops/sdk";
+import { createStore } from "@quickshops/sdk";
 import { ProductCatalog } from "@quickshops/sdk/react";
+
+const { products } = await createStore().loadCatalog();
 ---
-<ProductCatalog client:load products={products} locale="en-US" actions={{ buyFormAction: "/buy" }} />
+<ProductCatalog client:load products={products} locale="en-US" checkout="/api/buy" />
 ```
 
-<Warning>
-  Do **not** mount `StorefrontProvider` and `ProductGrid` in **separate** Astro islands. The grid will not see provider context and renders empty.
-</Warning>
-
-### `StorefrontProvider` + `ProductGrid` (Next.js client boundary)
+## Success page
 
 ```tsx
-"use client";
+import { cookies } from "next/headers";
+import { createStore, type CheckoutSessionView } from "@quickshops/sdk";
+import { CheckoutSuccess } from "@quickshops/sdk/react";
 
-import type { StorefrontActions, StoreProduct } from "@quickshops/sdk";
-import { StorefrontProvider, ProductGrid } from "@quickshops/sdk/react";
-
-export function Shop({
-  products,
-  actions,
+export default async function SuccessPage({
+  searchParams,
 }: {
-  products: StoreProduct[];
-  actions: StorefrontActions;
+  searchParams: Promise<{ session_id?: string }>;
 }) {
-  return (
-    <StorefrontProvider products={products} locale="en-US" actions={actions}>
-      <ProductGrid />
-    </StorefrontProvider>
-  );
+  const { session_id } = await searchParams;
+  const store = createStore({ cookies: await cookies() });
+  const session = await store.getCheckoutSession(session_id ?? "");
+  const view: CheckoutSessionView = {
+    paymentStatus: session.paymentStatus,
+    amountTotal: session.amountTotal,
+    currency: session.currency,
+    customerEmail: session.customerEmail,
+    lineItems: session.lineItems?.map((li) => ({
+      name: li.name,
+      quantity: li.quantity,
+      amountTotal: li.amountTotal,
+    })),
+  };
+  return <CheckoutSuccess session={view} />;
 }
 ```
 
-## Locale and hydration-safe prices
+When you use `createStore({ cookies })`, a **paid** `getCheckoutSession` clears the cart cookie automatically.
 
-`formatMoney` (from `@quickshops/sdk`) defaults to **`en-US`**. Set the same `locale` on the client provider:
+## SSR buy route
 
-```ts
-import { formatMoney } from "@quickshops/sdk";
-
-formatMoney(1900, "usd"); // "$19.00"
-formatMoney(1900, "usd", { locale: "fi-FI" }); // "19,00 $"
-```
-
-```tsx
-<StorefrontProvider products={products} locale="en-US">
-  <ProductGrid />
-</StorefrontProvider>
-```
-
-## Checkout actions
-
-| Field | Purpose |
-| --- | --- |
-| `buy` | Async client hook (e.g. Next.js Server Action) |
-| `buyFormAction` | URL for `<form method="post">` — works **without JavaScript** |
-| `addToCart` | Optional cart mutation hook |
-
-### Buy without JavaScript
-
-```tsx
-<StorefrontProvider
-  products={products}
-  locale="en-US"
-  actions={{ buyFormAction: "/api/buy" }}
->
-  <ProductGrid />
-</StorefrontProvider>
-```
-
-```ts
-import { createStore } from "@quickshops/sdk";
+```ts app/api/buy/route.ts
 import { NextResponse } from "next/server";
-
-const store = createStore();
+import { createStore } from "@quickshops/sdk";
 
 export async function POST(request: Request) {
   const productId = String((await request.formData()).get("productId") ?? "");
-  if (!productId) {
-    return NextResponse.json({ error: "productId required" }, { status: 400 });
-  }
-  const { url } = await store.buyNow({ productId });
+  const { url } = await createStore().buyNow({ productId });
   return NextResponse.redirect(url);
 }
 ```
 
-## Styling
+Pair with `checkout="/api/buy"` on `ProductCatalog` for buy-without-JavaScript.
 
-```css
-[data-slot="product-grid"] { gap: 1.5rem; }
-[data-slot="product-price"] { font-variant-numeric: tabular-nums; }
-[data-slot="buy-button"] { width: 100%; }
+## Locale and prices
+
+`formatMoney` from `@quickshops/sdk` defaults to **`en-US`**. Pass the same `locale` to `ProductCatalog` so server and client labels match.
+
+```ts
+import { formatMoney } from "@quickshops/sdk";
+
+formatMoney(1900, "usd");
+formatMoney(1900, "usd", { locale: "fi-FI" });
 ```
-
-## Hooks
-
-Use hooks inside a `StorefrontProvider` or `ProductCatalog` subtree (or under `ProductRoot` for product slots):
-
-```tsx
-import { useStorefront, useFormatLocale } from "@quickshops/sdk/react";
-
-export function CustomHeader() {
-  const { store } = useStorefront();
-  const locale = useFormatLocale();
-  return (
-    <header>
-      {store?.name} · prices use {locale}
-    </header>
-  );
-}
-```
-
-## Checkout success UI
-
-Compose with named `CheckoutSuccess*` parts or the `CheckoutSuccess` wrapper. The legacy `CheckoutSuccessParts` compound export is removed in 2.0.0.
 
 ## Related
 
@@ -250,7 +154,7 @@ Compose with named `CheckoutSuccess*` parts or the `CheckoutSuccess` wrapper. Th
   <Card title="Headless quickstart" icon="rocket" href="/sdk/headless-quickstart">
     End-to-end setup in five minutes.
   </Card>
-  <Card title="Framework guides" icon="layers" href="/sdk/framework-guides">
-    SSR, SSG, and static export patterns.
+  <Card title="Static hosting" icon="globe" href="/sdk/static-hosting">
+  SSG and `pk_` client checkout.
   </Card>
 </CardGroup>

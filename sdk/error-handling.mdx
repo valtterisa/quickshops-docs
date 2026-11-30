@@ -1,10 +1,10 @@
 ---
 title: "Handle SDK and checkout errors"
 sidebarTitle: "Error handling"
-description: "Catch configuration errors from createStore() and HTTP failures from the Quickshops client in @quickshops/sdk 2.0.0."
+description: "Catch configuration errors from createStore() and HTTP failures via QuickshopsError in @quickshops/sdk 2.0.0."
 ---
 
-Configuration problems surface when you call `createStore()` or checkout helpers. HTTP failures come from the generated `Quickshops` client.
+Configuration problems surface when you call `createStore()` or checkout helpers. HTTP failures from storefront and merchant calls throw **`QuickshopsError`** from `@quickshops/sdk` (with `statusCode` and optional `code` in the response body).
 
 ## Configuration errors
 
@@ -12,44 +12,40 @@ Configuration problems surface when you call `createStore()` or checkout helpers
 | --- | --- |
 | Missing `HEADLESS_API_KEY` with `QUICKSHOPS_MOCK=0` | Live `loadCatalog()` / API calls |
 | Missing `SITE_URL` | Live checkout helpers that need redirect URLs |
-| `pk_` in `HEADLESS_API_KEY` | Wrong factory — use `createPublishableStore` / client `createPublishableBuy` |
-| `qk_` in `NEXT_PUBLIC_*` | Dev warnings; never ship to production |
+| `pk_` in `HEADLESS_API_KEY` | Wrong key type for server factory |
+| `qk_` in `NEXT_PUBLIC_*` | Never ship secret keys to the browser |
 
 Without a key, **mock mode** serves the fixture catalog and does not throw on `loadCatalog()`. Messages link to [installation](/sdk/installation) and [API keys](/sdk/api-keys).
 
 ```ts
-import { createStore } from "@quickshops/sdk";
+import { createStore, QuickshopsError } from "@quickshops/sdk";
 
 try {
   const store = createStore();
   await store.buyNow({ productId: "prod_123" });
 } catch (err) {
-  if (err instanceof Error) {
-    console.error(err.message);
+  if (err instanceof QuickshopsError) {
+    console.error(err.statusCode, err.message);
   }
 }
 ```
 
-## HTTP errors (OpenAPI client)
+## HTTP errors
+
+Use one error class for store and merchant:
 
 ```ts
-import { Quickshops, QuickshopsError } from "@quickshops/sdk";
-
-const qs = new Quickshops({
-  serverURL: "https://api.quickshops.app",
-  bearerAuth: process.env.HEADLESS_API_KEY!,
-});
+import { createMerchant, QuickshopsError } from "@quickshops/sdk";
 
 try {
-  await qs.products.productsGetById({ productId: "prod_missing" });
+  await createMerchant().listOrders();
 } catch (error) {
   if (error instanceof QuickshopsError) {
     console.error(error.statusCode, error.message);
+    // parse error.body JSON for `code` when present
   }
 }
 ```
-
-Merchant dashboard calls use `QuickshopsMerchantError` from the same package when you call `createMerchant()`. Do not import from `@quickshops/sdk/models/*`.
 
 | Status | Code (typical) | Cause |
 | --- | --- | --- |
@@ -57,10 +53,16 @@ Merchant dashboard calls use `QuickshopsMerchantError` from the same package whe
 | `403` | `WRONG_KEY_TYPE` | `qk_` on `/v1/public/*` or wrong key for route — see [API keys](/sdk/api-keys) |
 | `404` | `NOT_FOUND` | Product, cart, or session not found |
 | `429` | `RATE_LIMITED` | Rate limit — back off and retry |
+| `400` | `INVALID_REQUEST` | Invalid payload |
+| | `CART_EMPTY`, `CART_MIXED_TYPES`, … | Cart/checkout business rules |
 
-## React development warnings
+<Tip>
+  Include `err.headers.get("x-request-id")` in support requests when present.
+</Tip>
 
-In development, `StorefrontProvider` warns when neither `actions.buy` nor `actions.buyFormAction` is set. See [buy without JavaScript](/sdk/react#buy-without-javascript).
+## Demo / production warnings
+
+When checkout is not configured, `ProductCatalog` shows an automatic **demo mode banner** and may log console warnings in production if mock/demo ships without keys. Prefer `qk_` or `pk_` before launch.
 
 ## Related
 

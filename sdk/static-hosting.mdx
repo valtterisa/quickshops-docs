@@ -4,7 +4,7 @@ sidebarTitle: "Static hosting"
 description: "Static export, Astro static, and checkout with publishable pk_ keys — no checkout server of your own."
 ---
 
-Static sites cannot safely hold `qk_` or run `createStore().buyNow()` in production. SDK **2.0** defaults to **publishable checkout** in the browser.
+Static sites cannot safely hold `qk_` or run secret-key `buyNow()` in the browser. SDK **2.0** uses **publishable checkout** in the client when `pk_` is set.
 
 ## Default path: publishable key (`pk_`)
 
@@ -23,19 +23,16 @@ Dashboard **API keys → Publishable (pk_)** and set **allowed origins** (CORS +
 
 ### Client checkout
 
-```tsx
-import { ProductCatalog, createPublishableBuy } from "@quickshops/sdk/react";
+Set a `pk_` env var (`NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`, Astro `PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`, Vite `VITE_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`, …). **`ProductCatalog` auto-wires** Stripe checkout — no client buy factories to import.
 
-<ProductCatalog
-  products={products}
-  locale="en-US"
-  actions={{
-    buy: createPublishableBuy({ successPath: "/thanks" }),
-  }}
-/>
+```tsx
+import type { StoreProduct } from "@quickshops/sdk";
+import { ProductCatalog } from "@quickshops/sdk/react";
+
+<ProductCatalog products={products} locale="en-US" />
 ```
 
-When `NEXT_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` (or Astro `PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`, Vite `VITE_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY`) is set, **`ProductCatalog` can auto-wire** publishable buy if you omit `actions`.
+Optional escape hatch: `onBuy` on `ProductCatalog` only (see [React UI](/sdk/react)).
 
 Server-side catalog at build time still uses `createStore()` with **`qk_` on the build host only** (or mock mode without a key).
 
@@ -43,10 +40,8 @@ Server-side catalog at build time still uses `createStore()` with **`qk_` on the
 
 `createStore()` enables **mock mode** when `HEADLESS_API_KEY` is missing (`QUICKSHOPS_MOCK=0` disables it):
 
-- `loadCatalog()` → `DEMO_STORE_FIXTURE`
-- Server `buyNow()` → demo redirect on `SITE_URL`
-
-For static UI without `pk_`, pair with [`createDemoBuyRedirect`](/sdk/react) on the client.
+- `loadCatalog()` → fixture catalog (`StoreProduct[]`)
+- Demo checkout on the client via `ProductCatalog` (demo banner + `/thanks`)
 
 ## Next.js `output: export`
 
@@ -58,11 +53,11 @@ See `owner-examples/quickshops-example-next` on [SDK PR #112](https://github.com
 
 ## Astro static
 
-`qs init` adds `astro.config.static.mjs` and `build:static`. Frontmatter calls `createStore()` at build time; `ProductCatalog` `client:load` uses publishable buy when `PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` is set. Example: `owner-examples/quickshops-example-astro`.
+`qs init` adds `astro.config.static.mjs` and `build:static`. Frontmatter calls `createStore()` at build time; `ProductCatalog` `client:load` uses publishable checkout when `PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` is set. Example: `owner-examples/quickshops-example-astro`.
 
 ## Vite / SPA
 
-Set `VITE_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` and `createPublishableBuy`. The in-repo `sdk-example-vite` package demonstrates demo mode without keys.
+Set `VITE_PUBLIC_QUICKSHOPS_PUBLISHABLE_KEY` and render `ProductCatalog`. The in-repo `sdk-example-vite` package demonstrates demo mode without keys.
 
 ## Related
 
